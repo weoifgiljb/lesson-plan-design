@@ -92,6 +92,7 @@ describe('PlanDetailView', () => {
     expect(wrapper.text()).toContain('一级考证辅导2')
     expect(wrapper.text()).toContain('教案正文')
     expect(wrapper.text()).toContain('版本历史')
+    expect(wrapper.find('[data-plan-placeholder]').exists()).toBe(false)
     expect(wrapper.text()).toContain('v2')
     const diffButton = wrapper.findAll('button').find((item) => item.text() === '对比')
     expect(diffButton).toBeTruthy()
@@ -104,12 +105,13 @@ describe('PlanDetailView', () => {
     wrapper.unmount()
   })
 
-  it('renders a draft plan without a review as 未审查 instead of null', async () => {
+  it('任务占位模板保留未审查状态且不展示推算课时', async () => {
     setActivePinia(createPinia())
     getPlan.mockResolvedValue({
       plan: { ...plan, reviewStatus: null, reviewRound: null, versionNo: 1 },
       currentVersion: {
         versionNo: 1,
+        source: 'draft',
         planHash: plan.planHash,
         createdAt: '2026-10-29T02:00:00+00:00',
         content: { plannedHours: 2, activityFlow: {} },
@@ -133,6 +135,10 @@ describe('PlanDetailView', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('未审查')
+    expect(wrapper.get('[data-plan-placeholder="true"]').text()).toContain('占位模板')
+    expect(wrapper.text()).toContain('待开始')
+    expect(wrapper.find('structure-panel-stub').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('契约包缺少')
     // 标题栏与版本历史都要按「未审查」展示，不能出现 null/— 当数据缺失
     expect(wrapper.text().match(/未审查/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
     expect(wrapper.text()).not.toContain('null')

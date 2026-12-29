@@ -80,6 +80,7 @@ export interface PlanListItem {
 export interface PlanVersion {
   versionNo: number
   planHash: string
+  source?: string | null
   engineVersion?: string
   createdAt: string
   content?: Record<string, unknown>

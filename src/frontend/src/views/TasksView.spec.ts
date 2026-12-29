@@ -167,6 +167,7 @@ describe('TasksView', () => {
   it('renders the quadrant board and the list view', async () => {
     const { wrapper } = await mountView()
     expect(wrapper.text()).toContain('紧急重要')
+    expect(wrapper.text()).toContain('生成草稿后仍为“待开始”')
     expect(wrapper.text()).toContain('一级考证辅导2')
     const list = wrapper.findAll('button').find((item) => item.text() === '列表')
     expect(list).toBeTruthy()
@@ -227,8 +228,9 @@ describe('TasksView', () => {
     await switchToList(wrapper)
     await clickRowButton(wrapper, '生成草稿教案')
 
-    // 草稿会落库且不可撤销：先二次确认再请求
-    expect(confirm).toHaveBeenCalled()
+    expect(confirm.mock.calls[0]?.[0]).toContain('占位模板')
+    expect(confirm.mock.calls[0]?.[0]).toContain('不推进任务状态')
+    expect(confirm.mock.calls[0]?.[0]).toContain('不覆盖')
     expect(draftTask).toHaveBeenCalledWith(9)
     expect(router.currentRoute.value.path).toBe('/plans/12')
     confirm.mockRestore()

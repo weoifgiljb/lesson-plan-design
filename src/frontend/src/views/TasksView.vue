@@ -216,7 +216,7 @@ async function onDraft(task: TaskItem): Promise<void> {
   try {
     try {
       await ElMessageBox.confirm(
-        `将为「${task.title}」生成一版校标草稿教案（未审查，可在教案库查看和删除）。继续？`,
+        `将为「${task.title}」生成未审查的占位模板，教学内容需自行填写。生成草稿不推进任务状态，已有教案会直接打开，不覆盖原版本。继续吗？`,
         '生成草稿教案',
         { type: 'info', confirmButtonText: '生成草稿', cancelButtonText: '取消' },
       )
@@ -242,7 +242,7 @@ async function onDraft(task: TaskItem): Promise<void> {
       ElMessage.warning(openedElsewhere)
       return
     }
-    sealSuccess(duplicate ? '该任务已有教案，已打开' : '已生成草稿教案（未审查）')
+    sealSuccess(duplicate ? '该任务已有教案，已打开原版本' : '已生成草稿教案（未审查），任务状态不变')
   } catch {
     // 草稿已经落库：跳转失败只能提示去教案库打开，不能报成"生成失败"
     ElMessage.warning(openedElsewhere)
@@ -404,7 +404,7 @@ onMounted(() => {
   <div class="tasks page">
     <PageHeader
       title="任务"
-      description="四象限组织建课任务：拖动调整重要/紧急，状态随导入、审查、导出自动推进。"
+      description="新建任务生成草稿后仍为“待开始”。导入教案、审查和导出时，任务进度会自动更新。"
     >
       <template #meta>
         <p class="muted">教师 / 教研组长</p>
@@ -587,7 +587,7 @@ onMounted(() => {
     </DataTable>
 
     <p class="footnote">
-      任务包由插件端读取后生成教案；没有 Agent 时点「生成草稿教案」可在平台内先落一版校标草稿（未审查，导出前仍需导入审查报告）。
+      “生成草稿教案”只创建未审查的占位模板。请在插件端填写任务包，完成审查后上传含审查报告的契约包，通过后才可导出。
     </p>
 
     <el-dialog v-model="dialogVisible" title="新建任务" width="min(520px, 92vw)" destroy-on-close>

@@ -862,16 +862,21 @@ class Repo:
         return _row(self.conn.execute(sql, (plan_id,)).fetchone())
 
     def list_versions(self, plan_id: int) -> list[dict[str, Any]]:
+        # 早期数据库可能缺失 source，保留其可读性，未知来源由接口按 null 返回。
+        # 审查哈希需要取最后一轮，不能使用版本入库时的同名列。
         rows = self.conn.execute(
-            "SELECT pv.id AS version_id, pv.version_no, pv.plan_hash, pv.engine_version, pv.template_version, pv.created_at,"
-            " pv.content_json, rv.round, rv.status, rv.report_sha256, rv.reviewer_mode"
+            "SELECT pv.*, pv.id AS version_id, rv.round, rv.status,"
+            " rv.report_sha256 AS latest_report_sha256, rv.reviewer_mode"
             " FROM plan_version pv LEFT JOIN review rv ON rv.id = ("
             "SELECT rv2.id FROM review rv2 WHERE rv2.plan_version_id = pv.id"
             " ORDER BY rv2.round DESC LIMIT 1)"
             " WHERE pv.plan_id = ? ORDER BY pv.version_no",
             (plan_id,),
         ).fetchall()
-        return [dict(row) for row in rows]
+        versions = [dict(row) for row in rows]
+        for version in versions:
+            version["report_sha256"] = version.pop("latest_report_sha256")
+        return versions
 
     def version_by_no(self, plan_id: int, version_no: int) -> dict[str, Any] | None:
         return _row(
