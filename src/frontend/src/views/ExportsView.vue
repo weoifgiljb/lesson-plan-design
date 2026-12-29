@@ -9,7 +9,7 @@ import { listReviews } from '@/api/reviews'
 import type { ExportJob, ReviewListItem } from '@/api/models'
 import StatusTag from '@/components/StatusTag.vue'
 import { copyText } from '@/utils/clipboard'
-import { saveBlob } from '@/utils/download'
+import { docxFilename, saveBlob } from '@/utils/download'
 import { EXPORT_STATUS_LABELS } from '@/utils/labels'
 
 // 候选清单最多渲染的行数，超出提示用手填 ID
@@ -224,7 +224,7 @@ async function download(job: ExportJob): Promise<void> {
   error.value = ''
   try {
     const blob = await downloadExport(job.exportId)
-    saveBlob(blob, `plan-${job.planId}-v${job.versionNo}.docx`)
+    saveBlob(blob, docxFilename(job))
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : '下载失败'
   }

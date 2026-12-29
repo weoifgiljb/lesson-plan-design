@@ -30,7 +30,8 @@ vi.mock('@/api/tasks', () => ({
   restoreTask: (...args: unknown[]) => restoreTask(...args),
 }))
 
-vi.mock('@/utils/download', () => ({
+vi.mock('@/utils/download', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/utils/download')>(),
   saveBlob: (...args: unknown[]) => saveBlob(...args),
 }))
 
@@ -187,6 +188,16 @@ describe('TasksView', () => {
     wrapper.unmount()
   })
 
+  it('任务看板下载的文件名保留安全课题与 ZIP 扩展名', async () => {
+    const item = { ...task, title: 'E2E测试/二次函数-请勿使用' }
+    const { wrapper } = await mountView([item])
+    saveBlob.mockClear()
+    wrapper.getComponent({ name: 'TaskQuadrantBoard' }).vm.$emit('download', item)
+    await flushPromises()
+    expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), 'task-9-2-1-E2E测试-二次函数-请勿使用.zip')
+    wrapper.unmount()
+  })
+
   it('downloads a task package with a safe file name from the list', async () => {
     const { wrapper } = await mountView()
     const list = wrapper.findAll('button').find((item) => item.text() === '列表')
@@ -199,7 +210,7 @@ describe('TasksView', () => {
     await button!.trigger('click')
     await flushPromises()
     expect(downloadTaskPackage).toHaveBeenCalledWith(9)
-    expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), 'task-9-2-1.zip')
+    expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), 'task-9-2-1-一级考证辅导2.zip')
     wrapper.unmount()
   })
 

@@ -30,7 +30,7 @@ import { useApiRequest } from '@/composables/useApiRequest'
 import { usePagedQuery } from '@/composables/usePagedQuery'
 import { useSessionStore } from '@/stores/session'
 import { formatDate, formatOverdue } from '@/utils/datetime'
-import { saveBlob } from '@/utils/download'
+import { saveBlob, taskPackageFilename } from '@/utils/download'
 
 const router = useRouter()
 const route = useRoute()
@@ -190,7 +190,7 @@ async function download(task: TaskItem): Promise<void> {
   downloadingId.value = task.taskId
   try {
     const blob = await downloadTaskPackage(task.taskId)
-    saveBlob(blob, `task-${task.taskId}-${task.week}-${task.session}.zip`)
+    saveBlob(blob, taskPackageFilename(task))
     sealSuccess('任务包已下载')
   } catch (caught) {
     handleError(caught, '下载任务包失败')

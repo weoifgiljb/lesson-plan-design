@@ -58,6 +58,9 @@ describe('OverviewBoard', () => {
     expect(wrapper.text()).toContain('还没有可展示的动态')
     expect(wrapper.text()).toContain('证据链完整率')
     expect(wrapper.text()).toContain('当前范围：本人')
+    await wrapper.setProps({ hasPlaceholder: true })
+    expect(wrapper.text()).toContain('最近的教案是占位模板')
+    expect(wrapper.text()).not.toContain('还没有可展示的教案')
     wrapper.unmount()
   })
 

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import unittest
 import zipfile
+from xml.etree import ElementTree
 
 from fastapi.testclient import TestClient
 
@@ -111,9 +113,22 @@ class TestExportApi(unittest.TestCase):
         self.assertEqual(detail.json()["status"], "succeeded")
         download = self.client.get(f"/api/v1/exports/{item['exportId']}/download")
         self.assertEqual(download.status_code, 200, download.text)
-        self.assertTrue(download.content.startswith(b"PK"))
+        self.assertEqual(
+            download.headers["Content-Type"],
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        )
+        self.assertEqual(
+            download.headers["Content-Disposition"],
+            f'attachment; filename="lesson-plan-v{item["versionNo"]}.docx"',
+        )
         self.assertEqual(download.headers["X-Docx-Sha256"], item["docxSha256"])
-        self.assertIn("attachment", download.headers["Content-Disposition"])
+        self.assertEqual(hashlib.sha256(download.content).hexdigest(), item["docxSha256"])
+        # 直接读取下载响应，防止磁盘产物正确、传输的内容却不完整。
+        with zipfile.ZipFile(io.BytesIO(download.content)) as archive:
+            self.assertIsNone(archive.testzip())
+            self.assertIn("[Content_Types].xml", archive.namelist())
+            document = ElementTree.fromstring(archive.read("word/document.xml"))
+            self.assertIn(item["contentTitle"], "".join(document.itertext()))
 
     def test_gate_failure_blocks_export(self) -> None:
         connection = open_database(self.db_file)

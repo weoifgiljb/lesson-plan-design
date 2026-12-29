@@ -15,9 +15,10 @@ import type { OverviewActivity, OverviewQueueRow, OverviewTodo } from '@/compone
 import { useApiRequest } from '@/composables/useApiRequest'
 import { useSessionStore } from '@/stores/session'
 import { formatDateTime, formatFullDate, formatShortDateTime, formatTime } from '@/utils/datetime'
-import { saveBlob } from '@/utils/download'
+import { saveBlob, taskPackageFilename } from '@/utils/download'
 import { reviewModeLabel, UNREVIEWED_STATUS } from '@/utils/labels'
 import { toLessonStructure } from '@/utils/plan-structure'
+import { taskDraftKind } from '@/utils/task-draft'
 
 const router = useRouter()
 
@@ -261,7 +262,7 @@ async function onBoardDiscard(task: TaskItem): Promise<void> {
 async function onBoardDownload(task: TaskItem): Promise<void> {
   try {
     const blob = await downloadTaskPackage(task.taskId)
-    saveBlob(blob, `task-${task.taskId}-${task.week}-${task.session}.zip`)
+    saveBlob(blob, taskPackageFilename(task))
     sealSuccess('任务包已下载')
   } catch (caught) {
     ElMessage.error(caught instanceof Error ? caught.message : '下载任务包失败')
@@ -383,6 +384,7 @@ onBeforeUnmount(() => {
     :scope-label="scopeLabel"
     :metrics="stats.data.value?.metrics ?? []"
     :structure="structure"
+    :has-placeholder="Boolean(taskDraftKind(planDetail.data.value))"
     :queue="queue"
     :todos="todos"
     :board-tasks="boardTasks"

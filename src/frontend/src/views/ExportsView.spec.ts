@@ -9,7 +9,13 @@ import type { ReviewListItem } from '@/api/models'
 const createExports = vi.fn()
 const getExport = vi.fn()
 const downloadExport = vi.fn()
+const saveBlob = vi.fn()
 const listReviews = vi.fn()
+
+vi.mock('@/utils/download', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/utils/download')>(),
+  saveBlob: (...args: unknown[]) => saveBlob(...args),
+}))
 
 vi.mock('@/api/exports', () => ({
   createExports: (...args: unknown[]) => createExports(...args),
@@ -97,6 +103,25 @@ function submitButton(wrapper: ReturnType<typeof mount>) {
 }
 
 describe('ExportsView', () => {
+  it('下载已通过的教案时保留版本、课题和 DOCX 扩展名', async () => {
+    const { wrapper } = await mountAt('/exports')
+    const blob = new Blob(['docx'])
+    downloadExport.mockResolvedValue(blob)
+    createExports.mockResolvedValue({
+      created: 1,
+      reused: 0,
+      items: [{ ...defaultCandidates[1], planId: 3, exportId: 16, status: 'succeeded' }],
+    })
+    await candidateCheckboxes(wrapper)[1].setValue(true)
+    await submitButton(wrapper)!.trigger('click')
+    await flushPromises()
+    await wrapper.get('.file-side button').trigger('click')
+    await flushPromises()
+    expect(downloadExport).toHaveBeenCalledWith(16)
+    expect(saveBlob).toHaveBeenCalledWith(blob, 'plan-3-v2-数据类型、变量与常量.docx')
+    wrapper.unmount()
+  })
+
   it('shows batch progress and failed count', async () => {
     const { wrapper } = await mountAt('/exports?planVersionId=33')
     createExports.mockResolvedValue({

@@ -4,7 +4,8 @@
 // → 导出页候选版本勾选导出 → 退出。
 // 用法：BASE_URL=http://127.0.0.1:5174 node src/frontend/scripts/e2e-teacher-journey.mjs
 // 失败即停（fail-fast），单步失败会打印页面 URL、正文摘要与 4xx/5xx 响应体。
-import { existsSync, mkdirSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, statSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 
@@ -57,6 +58,29 @@ const context = await browser.newContext({
   acceptDownloads: true,
 })
 const page = await context.newPage()
+// 默认 allowAndName 会把文件写成 UUID。使用本轮独立目录，避免 saveAs 重命名或旧文件掩盖问题。
+const downloadPath = mkdtempSync(join(resolve(outDir), 'downloads-'))
+const tab = await context.newCDPSession(page)
+const { targetInfo } = await tab.send('Target.getTargetInfo')
+await tab.detach()
+must(targetInfo.browserContextId, '无法确认临时 Edge 窗口所属的上下文')
+const session = await browser.newBrowserCDPSession()
+await session.send('Browser.setDownloadBehavior', {
+  behavior: 'allow',
+  browserContextId: targetInfo.browserContextId,
+  downloadPath,
+  eventsEnabled: true,
+})
+
+async function downloadedSize(download, title, extension) {
+  const failure = await download.failure()
+  must(!failure, `Edge 下载失败，${failure}`)
+  const name = download.suggestedFilename()
+  must(name.endsWith(extension) && name.includes(title), `下载文件名异常，${name}`)
+  must(readdirSync(downloadPath).includes(name), `下载目录中没有原名文件，${name}`)
+  return statSync(join(downloadPath, name)).size
+}
+
 page.on('pageerror', (error) => pageErrors.push(`pageerror: ${error.message}`))
 page.on('response', (response) => {
   // 只忽略 dev/构建噪声；chunk 404、页面 5xx 等真实问题仍计入失败
@@ -199,11 +223,8 @@ steps.push([
       page.waitForEvent('download', { timeout: 20000 }),
       row.getByRole('button', { name: '下载任务包' }).click(),
     ])
-    const name = download.suggestedFilename()
-    must(/^task-.*\.zip$/.test(name), `任务包文件名异常：${name}`)
-    const saved = `${outDir}/${name}`
-    await download.saveAs(saved)
-    must(statSync(saved).size > 0, '任务包是空文件')
+    must(download.suggestedFilename().startsWith('task-'), '任务包缺少任务标识')
+    must((await downloadedSize(download, lessonTitle, '.zip')) > 0, '任务包是空文件')
   },
 ])
 steps.push([
@@ -301,11 +322,7 @@ steps.push([
       page.waitForEvent('download', { timeout: 30000 }),
       page.getByRole('button', { name: '下载' }).first().click(),
     ])
-    const name = download.suggestedFilename()
-    must(/\.docx$/.test(name), `导出文件名不是 docx：${name}`)
-    const saved = `${outDir}/${name}`
-    await download.saveAs(saved)
-    docxBytes = statSync(saved).size
+    docxBytes = await downloadedSize(download, planTitle, '.docx')
     must(docxBytes > 1024, `导出的 DOCX 太小：${docxBytes} 字节`)
   },
 ])
