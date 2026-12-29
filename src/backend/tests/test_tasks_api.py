@@ -259,7 +259,12 @@ class TestTasksApi(unittest.TestCase):
         response = self.client.get(f"/api/v1/tasks/{created['taskId']}/package")
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.headers["Content-Type"], "application/zip")
+        self.assertEqual(
+            response.headers["Content-Disposition"],
+            f'attachment; filename="task-{created["taskId"]}-2-1.zip"',
+        )
         with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+            self.assertIsNone(archive.testzip())
             names = set(archive.namelist())
             task_meta = json.loads(archive.read("task.json").decode("utf-8"))
             template = json.loads(archive.read("plan.json").decode("utf-8"))

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """平台内草稿教案：把任务落成校标骨架 v1（PreMortem T3 的无 Agent 降级路径）。
 
-只复用插件草稿器 `engine.draft_plan()`，不伪造审查报告：草稿版本 `report_sha256=''`
+与任务包共用 `engine.draft_plan()` 占位模板，不伪造审查报告：草稿版本 `report_sha256=''`
 （"未审查"哨兵），因此导出门禁天然拒绝，等教师用契约包覆盖出新版本。
 """
 from __future__ import annotations

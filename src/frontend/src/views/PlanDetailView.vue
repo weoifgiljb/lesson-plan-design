@@ -21,6 +21,7 @@ import { useSessionStore } from '@/stores/session'
 import { formatDateTime } from '@/utils/datetime'
 import { saveBlob } from '@/utils/download'
 import { toLessonStructure } from '@/utils/plan-structure'
+import { taskDraftKind } from '@/utils/task-draft'
 import { UNREVIEWED_STATUS } from '@/utils/labels'
 
 const route = useRoute()
@@ -38,6 +39,7 @@ const reviewDetail = useApiRequest(() => getReview(reviewId.value as number))
 const booting = ref(true)
 
 const plan = computed(() => detail.data.value?.plan ?? null)
+const draftKind = computed(() => taskDraftKind(detail.data.value))
 const structure = computed(() =>
   detail.data.value ? toLessonStructure(detail.data.value, reviewDetail.data.value) : null,
 )
@@ -316,8 +318,15 @@ onMounted(() => {
 
     <template v-else-if="plan">
       <section class="hero" aria-label="教案结构与信息">
+        <div v-if="draftKind" data-plan-placeholder="true" class="structure-empty">
+          <StatePanel
+            state="empty"
+            :title="draftKind === 'legacy' ? '旧版占位模板，样例内容已隐藏' : '占位模板，教学内容待填写'"
+            description="生成未审查的草稿不会推进任务进度，新任务仍为“待开始”。请在插件端填写内容，审查后上传新版本。"
+          />
+        </div>
         <StructurePanel
-          v-if="structure"
+          v-else-if="structure"
           :structure="structure"
           height="380px"
         />
@@ -466,7 +475,7 @@ onMounted(() => {
         </p>
       </section>
 
-      <p class="footnote">教案内容来自契约包；前端不修改 planHash，也不把审查状态改写成展示文案。</p>
+      <p v-if="!draftKind" class="footnote">教案内容来自契约包；前端不修改 planHash，也不把审查状态改写成展示文案。</p>
     </template>
   </div>
 </template>

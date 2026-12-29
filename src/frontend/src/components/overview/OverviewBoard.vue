@@ -23,6 +23,7 @@ const props = withDefaults(
     scopeLabel?: string
     metrics: Metric[]
     structure: LessonStructure | null
+    hasPlaceholder?: boolean
     queue: OverviewQueueRow[]
     todos: OverviewTodo[]
     boardTasks?: TaskItem[]
@@ -46,6 +47,7 @@ const props = withDefaults(
   }>(),
   {
     scopeLabel: '',
+    hasPlaceholder: false,
     loading: false,
     refreshing: false,
     freshness: '',
@@ -277,7 +279,7 @@ function clearFilters(): void {
         <div v-else class="structure-empty">
           <StatePanel
             state="empty"
-            title="还没有可展示的教案"
+            :title="hasPlaceholder ? '最近的教案是占位模板' : '还没有可展示的教案'"
             description="导入契约包后，这里会按三维目标、八步流程与证据链展开结构剖面。"
           />
         </div>

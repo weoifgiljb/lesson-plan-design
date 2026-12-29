@@ -275,7 +275,7 @@ def package(
     template = engine.draft_plan(int(task["week"]), int(task["session"]), str(task["title"]), str(task["course"]))
     if not template:
         raise AppError("INTERNAL", "任务模板生成失败")
-    sample_id = _nearest_sample(repo, task)
+    sample_id = _matching_sample(repo, task)
     data = task_package.build(task, template, sample_id)
     audit_service.record(
         repo, actor_id=int(user.get("id") or 0), action="task.package", target_type="task",
@@ -284,14 +284,10 @@ def package(
     return task, data
 
 
-def _nearest_sample(repo: Repo, task: dict[str, Any]) -> int | None:
+def _matching_sample(repo: Repo, task: dict[str, Any]) -> int | None:
+    """同一门课程在相同周次和课次可能有不同课题，不自动推荐其他课题的样例。"""
     sample = repo.find_sample(task["course"], int(task["week"]), int(task["session"]), task["title"])
-    if sample is None:
-        rows, _ = repo.list_samples(
-            {"course": task["course"], "week": task["week"], "session": task["session"]}, 1, 0
-        )
-        sample = rows[0] if rows else None
-    return int(sample["id"]) if sample is not None else None
+    return int(sample["id"]) if sample and sample["valid"] else None
 
 
 def _item(

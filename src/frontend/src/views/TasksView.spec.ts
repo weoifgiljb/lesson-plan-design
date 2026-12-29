@@ -30,7 +30,8 @@ vi.mock('@/api/tasks', () => ({
   restoreTask: (...args: unknown[]) => restoreTask(...args),
 }))
 
-vi.mock('@/utils/download', () => ({
+vi.mock('@/utils/download', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/utils/download')>(),
   saveBlob: (...args: unknown[]) => saveBlob(...args),
 }))
 
@@ -166,6 +167,7 @@ describe('TasksView', () => {
   it('renders the quadrant board and the list view', async () => {
     const { wrapper } = await mountView()
     expect(wrapper.text()).toContain('紧急重要')
+    expect(wrapper.text()).toContain('生成草稿后仍为“待开始”')
     expect(wrapper.text()).toContain('一级考证辅导2')
     const list = wrapper.findAll('button').find((item) => item.text() === '列表')
     expect(list).toBeTruthy()
@@ -187,6 +189,16 @@ describe('TasksView', () => {
     wrapper.unmount()
   })
 
+  it('任务看板下载的文件名保留安全课题与 ZIP 扩展名', async () => {
+    const item = { ...task, title: 'E2E测试/二次函数-请勿使用' }
+    const { wrapper } = await mountView([item])
+    saveBlob.mockClear()
+    wrapper.getComponent({ name: 'TaskQuadrantBoard' }).vm.$emit('download', item)
+    await flushPromises()
+    expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), 'task-9-2-1-E2E测试-二次函数-请勿使用.zip')
+    wrapper.unmount()
+  })
+
   it('downloads a task package with a safe file name from the list', async () => {
     const { wrapper } = await mountView()
     const list = wrapper.findAll('button').find((item) => item.text() === '列表')
@@ -199,7 +211,7 @@ describe('TasksView', () => {
     await button!.trigger('click')
     await flushPromises()
     expect(downloadTaskPackage).toHaveBeenCalledWith(9)
-    expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), 'task-9-2-1.zip')
+    expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), 'task-9-2-1-一级考证辅导2.zip')
     wrapper.unmount()
   })
 
@@ -216,8 +228,9 @@ describe('TasksView', () => {
     await switchToList(wrapper)
     await clickRowButton(wrapper, '生成草稿教案')
 
-    // 草稿会落库且不可撤销：先二次确认再请求
-    expect(confirm).toHaveBeenCalled()
+    expect(confirm.mock.calls[0]?.[0]).toContain('占位模板')
+    expect(confirm.mock.calls[0]?.[0]).toContain('不推进任务状态')
+    expect(confirm.mock.calls[0]?.[0]).toContain('不覆盖')
     expect(draftTask).toHaveBeenCalledWith(9)
     expect(router.currentRoute.value.path).toBe('/plans/12')
     confirm.mockRestore()
