@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""任务包内容：task.json + 插件草稿模板 + 字段说明（ZIP 由 archive 适配层生成）。"""
+"""任务包仅附校标占位模板和可选的匹配样例编号，不把样例内容写成教师的教案。"""
 from __future__ import annotations
 
 import json
@@ -47,9 +47,9 @@ def _template(task: dict[str, Any], template: dict[str, Any]) -> dict[str, Any]:
 
 def _readme(task: dict[str, Any], sample_id: int | None) -> str:
     sample = (
-        f"- 最近样例：GET /api/v1/samples?course={task['course']}&week={task['week']}&session={task['session']}"
+        "- 暂无课程、课题、周次和课次均匹配的有效样例。"
         if sample_id is None
-        else f"- 最近样例：sampleId={sample_id}"
+        else f"- 同课题参考样例：sampleId={sample_id}"
     )
     return "\n".join(
         [
@@ -61,7 +61,8 @@ def _readme(task: dict[str, Any], sample_id: int | None) -> str:
             sample,
             "",
             "## 使用方式",
-            "1. 在插件端打开 plan.json，补齐教师、班级与教学内容并完成审查。",
+            "plan.json 是未审查的占位模板。学期与计划学时的数字 1 仅为占位，不代表实际安排。",
+            "1. 在插件端按实际安排填写学校、学年、学期、计划学时、教师和班级，替换全部占位内容后完成审查。",
             "2. 用契约包（manifest.json + plan.json + plan.review.json）上传平台。",
             "3. 上传后任务状态会随入库、审查、导出自动推进。",
             "",

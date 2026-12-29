@@ -2,6 +2,7 @@
 """教案库 API：范围过滤、详情、版本链、差异与软删除。"""
 from __future__ import annotations
 
+import hashlib
 import time
 import unittest
 
@@ -107,11 +108,20 @@ class TestPlansApi(unittest.TestCase):
         body = own.json()
         self.assertEqual(body["plan"]["contentTitle"], "一级考证辅导2")
         self.assertEqual(body["currentVersion"]["versionNo"], 2)
+        self.assertEqual(body["currentVersion"]["source"], "import")
         self.assertIn("activityFlow", body["currentVersion"]["content"])
         self.assertEqual(body["latestReview"]["status"], "passed")
         self._login("teacher2")
         self.assertEqual(self._get(f"/api/v1/plans/{self.plan1}").status_code, 403)
         self.assertEqual(self._get("/api/v1/plans/9999").status_code, 404)
+
+    def test_legacy_version_without_source_remains_readable(self) -> None:
+        # 仅对本用例的临时数据库模拟缺列，避免为展示草稿提示而破坏旧版本读取。
+        self.connection.execute("ALTER TABLE plan_version DROP COLUMN source")
+        self._login("teacher1")
+        detail = self._get(f"/api/v1/plans/{self.plan1}").json()
+        self.assertIsNone(detail["currentVersion"]["source"])
+        self.assertEqual(detail["latestReview"]["status"], "passed")
 
     def test_deletion_request_requires_admin_approval(self) -> None:
         csrf = self._login("teacher1")
@@ -145,12 +155,39 @@ class TestPlansApi(unittest.TestCase):
         self.assertNotIn("csrf", text.lower())
         self.assertNotIn("token", text.lower())
 
+    def test_versions_keep_source_and_rubric_but_use_latest_review_hash(self) -> None:
+        # 对历史版本追加复审，版本入库时的哈希保持不变，不能用它覆盖最新审查的哈希。
+        first = self.repo.version_by_no(self.plan1, 1)
+        self.assertEqual(first["round"], 1)
+        files = read_package_dir("valid-package")
+        plan = load_json_bytes(files["plan.json"])
+        previous = load_json_bytes(files["plan.review.json"])
+        report = plugin_report(plan, round_number=2, previous_report=previous)
+        payload = build_package(plan, report=report)["plan.review.json"]
+        latest_hash = hashlib.sha256(payload).hexdigest()
+        self.assertNotEqual(first["report_sha256"], latest_hash)
+        self.repo.insert_review(
+            first["version_id"], 2, payload.decode("utf-8"), latest_hash, report["status"], "native_subagent"
+        )
+
+        self._login("teacher1")
+        response = self._get(f"/api/v1/plans/{self.plan1}/versions")
+        self.assertEqual(response.status_code, 200, response.text)
+        versions = response.json()["items"]
+        self.assertEqual([item["versionNo"] for item in versions], [1, 2])
+        self.assertEqual(versions[0]["round"], 2)
+        self.assertEqual(versions[0]["reportSha256"], latest_hash)
+        self.assertEqual(versions[0]["rubricVersion"], first["rubric_version"])
+        self.assertEqual(versions[0]["source"], "import")
+        self.assertNotEqual(versions[1]["reportSha256"], latest_hash)
+
     def test_versions_and_diff(self) -> None:
         self._login("teacher1")
         version_response = self._get(f"/api/v1/plans/{self.plan1}/versions")
         self.assertEqual(version_response.status_code, 200, version_response.text)
         versions = version_response.json()
         self.assertEqual(versions["items"][0]["templateVersion"], "1.0")
+        self.assertEqual(versions["items"][0]["source"], "import")
         revalidated = self._get(f"/api/v1/plans/{self.plan1}/versions/1/revalidate")
         self.assertEqual(revalidated.status_code, 200, revalidated.text)
         self.assertTrue(revalidated.json()["ok"])

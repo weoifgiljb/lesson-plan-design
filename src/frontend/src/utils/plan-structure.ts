@@ -4,6 +4,7 @@ import type {
   StructureGroup,
   StructureStep,
 } from '@/components/structure/model'
+import { taskDraftKind } from './task-draft'
 
 const MINUTES_PER_HOUR = 45
 
@@ -103,7 +104,8 @@ export function toLessonStructure(
 ): LessonStructure | null {
   const version = detail.currentVersion
   const content = asRecord(version?.content)
-  if (!version || !content) return null
+  // 概览和详情共用此入口，占位学时不能换算成看似真实的各环节分钟数。
+  if (!version || !content || taskDraftKind(detail)) return null
 
   const flow = asRecord(content.activityFlow) ?? {}
   const structuredMinutes = STEP_DEFS.map((step) => minutesFrom(flow[step.key]))

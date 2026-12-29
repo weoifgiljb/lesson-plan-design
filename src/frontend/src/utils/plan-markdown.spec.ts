@@ -51,6 +51,56 @@ const detail: PlanDetail = {
 }
 
 describe('buildPlanMarkdown', () => {
+  const task = {
+    ...detail,
+    plan: {
+      ...detail.plan, contentTitle: '二次函数', course: '数学', reviewStatus: null, reviewRound: null,
+    },
+    currentVersion: { ...detail.currentVersion!, source: 'draft' },
+  }
+
+  it('旧平台草稿保留课题和周次，隐藏历史样例及陈旧元数据，原始内容不变', () => {
+    const markdown = buildPlanMarkdown(task)
+    expect(markdown).toContain('占位模板')
+    expect(markdown).toContain('旧版')
+    expect(markdown).toContain('二次函数')
+    expect(markdown).toContain('数学 · 第 2 周第 1 次课')
+    expect(markdown).toContain('| 学年 | 待填写 |')
+    expect(markdown).not.toMatch(/信息技术|2024-2025|巩固知识|学生完成度良好|东莞经贸学校/)
+    expect(task.currentVersion.content?.academicYear).toBe('2024-2025')
+  })
+
+  it('占位模板的学期和课时不展示校验用的数值，保留填写引导', () => {
+    const markdown = buildPlanMarkdown({
+      ...task,
+      currentVersion: {
+        ...task.currentVersion,
+        content: {
+          contentDetail: '【占位模板】按课题补充', semester: 1, plannedHours: 1,
+          teachingPurpose: '【待填写】本节课的教学目的',
+        },
+      },
+    })
+    expect(markdown).toContain('占位模板')
+    expect(markdown).toContain('【待填写】本节课的教学目的')
+    expect(markdown).toContain('| 学期 | 待填写 |')
+    expect(markdown).toContain('| 计划学时 | 待填写 |')
+    expect(markdown).not.toMatch(/第 1 学期|1 学时/)
+  })
+
+  it('普通导入和已有审查记录的版本不能误标为占位草稿', () => {
+    for (const row of [
+      { ...task, currentVersion: { ...task.currentVersion, source: 'import' } },
+      { ...task, plan: detail.plan },
+      { ...task, latestReview: { round: 1, status: 'passed', reportSha256: 'report' } },
+    ]) {
+      const markdown = buildPlanMarkdown(row)
+      expect(markdown).not.toContain('占位模板')
+      expect(markdown).toContain('巩固知识')
+      expect(markdown).toContain('2 学时')
+    }
+  })
+
   it('renders the full lesson as markdown tables and sections', () => {
     const markdown = buildPlanMarkdown(detail)
     expect(markdown).toContain('# 一级考证辅导2')

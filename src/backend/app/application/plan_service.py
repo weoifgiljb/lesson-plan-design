@@ -46,6 +46,7 @@ def plan_detail(
     if current is not None:
         payload["currentVersion"] = {
             "versionNo": current["version_no"],
+            "source": current.get("source"),
             "planHash": current["plan_hash"],
             "engineVersion": current["engine_version"],
             "createdAt": current["created_at"],
@@ -62,6 +63,7 @@ def plan_versions(
     items = [
         {
             "versionNo": row["version_no"],
+            "source": row.get("source"),
             "planHash": row["plan_hash"],
             "engineVersion": row["engine_version"],
             "templateVersion": row.get("template_version") or "",

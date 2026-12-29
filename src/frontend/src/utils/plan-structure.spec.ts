@@ -69,6 +69,15 @@ const review: ReviewDetail = {
 }
 
 describe('toLessonStructure', () => {
+  it('平台草稿不使用模板的计划学时推算教学分钟数，普通导入仍保留结构', () => {
+    const sample = detail({ plannedHours: 1, activityFlow: {} })
+    sample.plan.reviewStatus = null
+    sample.plan.reviewRound = null
+    const draft = { ...sample, currentVersion: { ...sample.currentVersion!, source: 'draft' } }
+    expect(toLessonStructure(draft)).toBeNull()
+    expect(toLessonStructure(sample)?.plannedHours).toBe(1)
+  })
+
   it('maps string activityFlow and marks minutes as estimated', () => {
     const structure = toLessonStructure(
       detail({
