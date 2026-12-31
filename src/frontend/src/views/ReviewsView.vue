@@ -9,6 +9,7 @@ import type { Finding, ReviewDetail, ReviewListItem } from '@/api/models'
 import { useApiRequest } from '@/composables/useApiRequest'
 import { useMeta } from '@/composables/useMeta'
 import StatusTag from '@/components/StatusTag.vue'
+import StatePanel from '@/components/StatePanel.vue'
 import { copyText } from '@/utils/clipboard'
 import { formatDateTime } from '@/utils/datetime'
 import { reviewModeLabel } from '@/utils/labels'
@@ -146,7 +147,7 @@ async function openReview(row: ReviewListItem): Promise<void> {
     <header class="reviews-head">
       <div>
         <h1>审查中心</h1>
-        <p class="lead">按状态与问题级别筛选审查记录，点行进入教案详情查看证据链。</p>
+        <p class="lead">按状态与级别筛选，点行查看证据链。</p>
       </div>
       <div class="filters">
         <el-select v-model="filters.status" class="filter" aria-label="按审查状态筛选">
@@ -269,14 +270,17 @@ async function openReview(row: ReviewListItem): Promise<void> {
         </el-table-column>
       </el-table>
 
-      <div v-else-if="!loading" class="empty">
-        <p class="empty-title">暂无审查记录</p>
-        <p class="empty-desc">导入契约包并完成审查后，记录会出现在这里。</p>
-      </div>
+      <StatePanel
+        v-else-if="!loading"
+        state="empty"
+        title="暂无审查记录"
+        description="完成审查后会出现在这里。"
+        illustration="/illustrations/empty-reviews.jpg"
+      />
     </div>
 
     <el-drawer v-model="drawerOpen" title="审查批注" size="min(540px, 94vw)" class="review-drawer">
-      <div v-if="reviewLoading" class="drawer-state">正在展开这一轮的批注…</div>
+      <div v-if="reviewLoading" class="drawer-state">加载中…</div>
       <div v-else-if="reviewError" class="drawer-state drawer-state--error">
         <p>{{ reviewError }}</p>
         <el-button type="primary" @click="drawerOpen = false">关闭</el-button>

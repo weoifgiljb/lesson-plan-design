@@ -147,7 +147,7 @@ onMounted(async () => {
 
 <template>
   <div class="plans page">
-    <PageHeader title="教案库" description="按课程与周次检索教案，查看版本、审查状态与差异。">
+    <PageHeader title="教案库" description="按课程与周次检索。">
       <template #meta>
         <p class="muted">教师 / 教研组长 / 管理员</p>
       </template>
@@ -180,8 +180,9 @@ onMounted(async () => {
       row-key="planId"
       show-pagination
       aria-label="教案列表"
-      empty-title="还没有教案"
-      empty-text="当前范围还没有教案。导入契约包后会出现在这里。"
+      empty-title="暂无教案"
+      empty-text="导入契约包后会出现在这里。"
+      empty-illustration="/illustrations/empty-plans.jpg"
       @update:page="setPage"
       @update:page-size="setPageSize"
       @retry="load"
@@ -270,7 +271,7 @@ onMounted(async () => {
       </template>
     </DataTable>
 
-    <p class="footnote">教案内容来自契约包导入；同一课题的再次导入会生成新版本，不会覆盖旧版本。</p>
+    <p class="footnote">同课题再次导入会生成新版本，不覆盖旧稿。</p>
   </div>
 </template>
 

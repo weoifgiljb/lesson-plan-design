@@ -8,6 +8,7 @@ import { errorMessage } from '@/api/errors'
 import { listReviews } from '@/api/reviews'
 import type { ExportJob, ReviewListItem } from '@/api/models'
 import StatusTag from '@/components/StatusTag.vue'
+import StatePanel from '@/components/StatePanel.vue'
 import { copyText } from '@/utils/clipboard'
 import { docxFilename, saveBlob } from '@/utils/download'
 import { EXPORT_STATUS_LABELS } from '@/utils/labels'
@@ -373,26 +374,26 @@ async function copyHash(job: ExportJob): Promise<void> {
         </el-checkbox>
       </el-checkbox-group>
       <p v-if="!candidatesLoading && !candidatesError && !candidateRows.length" class="hint">
-        {{ candidatesPartial ? `最近 ${candidates.length} 条审查记录里暂无可导出的已通过版本` : '暂无已通过且可导出的教案版本' }}；可从审查中心选一份已通过的教案，或用下方高级入口手填版本 ID。
+        {{ candidatesPartial ? `最近 ${candidates.length} 条审查暂无可导出版本。` : '暂无可导出版本，也可在下方手填版本 ID。' }}
       </p>
       <p v-if="candidatesCapped" class="hint">
-        候选较多：最多展示最近 {{ MAX_CANDIDATE_ROWS }} 份可导出教案，更早的版本请用下方高级入口手填版本 ID。
+        仅展示最近 {{ MAX_CANDIDATE_ROWS }} 份，更早版本请在下方手填 ID。
       </p>
-      <p v-if="candidatesMoreFailed" class="hint">候选可能不完整（补页失败），可点「刷新候选」重试。</p>
+      <p v-if="candidatesMoreFailed" class="hint">候选补页失败，可点「刷新候选」重试。</p>
       <p v-else-if="candidatesPartial && candidateRows.length" class="hint">
-        仅检索了最近 {{ candidates.length }} 条审查记录，更早的版本请用下方高级入口手填版本 ID。
+        仅检索最近 {{ candidates.length }} 条，更早版本请在下方手填 ID。
       </p>
     </section>
 
     <p v-if="prefilledId" class="hint">
-      已从审查中心带入教案版本 ID {{ prefilledId }}，确认后点「创建导出」。
+      已带入版本 #{{ prefilledId }}。
     </p>
 
     <div class="form">
       <el-input
         v-model="versionInput"
         class="ids"
-        placeholder="高级：教案版本 ID，逗号分隔，例如 12,15"
+        placeholder="版本 ID（逗号分隔，如 12,15）"
         aria-label="教案版本 ID"
       />
       <el-button type="primary" :loading="creating" @click="submit">创建导出</el-button>
@@ -425,13 +426,16 @@ async function copyHash(job: ExportJob): Promise<void> {
         </div>
       </article>
 
-      <div v-if="!jobs.length" class="empty">
-        <p class="empty-title">还没有导出任务</p>
-        <p class="empty-desc">勾选上方候选版本，或从审查中心选一份已通过的教案后创建导出。</p>
-      </div>
+      <StatePanel
+        v-if="!jobs.length"
+        state="empty"
+        title="暂无导出任务"
+        description="勾选上方候选版本后创建导出。"
+        illustration="/illustrations/empty-exports.jpg"
+      />
     </div>
 
-    <p v-if="pending.length" class="hint">有 {{ pending.length }} 个任务进行中，每 4 秒自动刷新…</p>
+    <p v-if="pending.length" class="hint">{{ pending.length }} 个导出进行中…</p>
 
     <section v-if="jobs.length" class="batch-progress" aria-label="批量导出进度">
       <div class="batch-progress__head">
@@ -631,8 +635,8 @@ async function copyHash(job: ExportJob): Promise<void> {
   background: var(--lpp-surface-2);
   color: var(--lpp-brass-ink);
   font-family: var(--lpp-font-numeric);
-  font-size: 10px;
-  letter-spacing: 0.06em;
+  font-size: var(--lpp-font-xs);
+  letter-spacing: 0.04em;
 }
 
 .file-main {

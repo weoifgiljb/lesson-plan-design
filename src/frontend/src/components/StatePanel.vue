@@ -25,10 +25,10 @@ const showIllustration = computed(() => Boolean(props.illustration) && !imgFaile
 const resolvedTitle = computed(() => {
   if (props.title) return props.title
   const map = {
-    loading: '正在摊开这一页…',
-    empty: '这里还没有内容',
-    error: '这一页没有读出来',
-    forbidden: '这页只对特定角色开放',
+    loading: '加载中…',
+    empty: '暂无内容',
+    error: '读取失败',
+    forbidden: '无权访问',
   }
   return map[props.state]
 })
@@ -36,10 +36,10 @@ const resolvedTitle = computed(() => {
 const resolvedDescription = computed(() => {
   if (props.description) return props.description
   const map = {
-    loading: '正在读取，马上就好。',
-    empty: '换一个筛选条件，或先创建一条记录。',
-    error: '先重试；若仍失败，把 traceId 发给管理员。',
-    forbidden: '当前账号没有查看该资源的权限。需要查看请联系管理员开通。',
+    loading: '',
+    empty: '换个筛选条件试试。',
+    error: '请重试，若持续出现请联系管理员。',
+    forbidden: '当前账号没有此页面权限。',
   }
   return map[props.state]
 })

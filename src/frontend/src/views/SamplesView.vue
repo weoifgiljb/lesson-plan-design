@@ -78,7 +78,7 @@ async function download(row: SampleItem): Promise<void> {
     <header class="head">
       <div>
         <h1>样例库</h1>
-        <p class="lead">合格的黄金样例，插件端可直接下载使用；被篡改的样例会拒绝下载。</p>
+        <p class="lead">通过校验的参考样例，可直接下载。</p>
       </div>
       <div class="actions">
         <el-input v-model="filters.course" class="filter" placeholder="课程" clearable />
@@ -130,8 +130,8 @@ async function download(row: SampleItem): Promise<void> {
       </article>
 
       <div v-if="!rows.length && !loading" class="empty">
-        <p class="empty-title">样例库还是空的</p>
-        <p class="empty-desc">上传一份通过结构校验的教案 JSON，或运行 scripts/seed_samples.py 导入插件样例。</p>
+        <p class="empty-title">暂无样例</p>
+        <p class="empty-desc">上传通过校验的教案 JSON 即可添加。</p>
       </div>
     </div>
 
@@ -275,7 +275,7 @@ async function download(row: SampleItem): Promise<void> {
   bottom: 8px;
   color: var(--lpp-text-muted);
   font-family: var(--lpp-font-numeric);
-  font-size: 11px;
+  font-size: var(--lpp-font-xs);
 }
 
 .sample-body {
@@ -307,7 +307,7 @@ async function download(row: SampleItem): Promise<void> {
   justify-content: space-between;
   gap: 8px;
   color: var(--lpp-text-muted);
-  font-size: 11px;
+  font-size: var(--lpp-font-xs);
 }
 
 .sample-actions {
