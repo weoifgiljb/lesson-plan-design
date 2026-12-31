@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import draggable from 'vuedraggable'
 
 import type { TaskItem, TaskQuadrant } from '@/api/models'
+import AppIcon from '@/components/AppIcon.vue'
 import { formatDate, formatOverdue } from '@/utils/datetime'
 import { canDraftPlan, QUADRANTS, groupTasks, taskStatusLabel } from './quadrants'
 
@@ -158,17 +159,25 @@ function discard(task: TaskItem): void {
           <template #item="{ element: task }">
             <article
               class="task-card"
-              :class="{ 'task-card--readonly': !task.canEdit, 'task-card--compact': compact }"
+              :class="{
+                'task-card--readonly': !task.canEdit,
+                'task-card--compact': compact,
+                'task-card--overdue': task.overdue,
+              }"
               :data-task-id="task.taskId"
             >
               <div class="task-card__top">
-                <span class="task-card__handle" :aria-hidden="task.canEdit ? undefined : 'true'">⋮⋮</span>
+                <span class="task-card__handle" :aria-hidden="task.canEdit ? undefined : 'true'" title="拖拽调整象限">
+                  <AppIcon name="grip" :size="14" :stroke-width="1.8" />
+                </span>
                 <strong>{{ task.title }}</strong>
                 <el-dropdown
                   trigger="click"
                   @command="(command: string) => onCommand(task, command)"
                 >
-                  <button type="button" class="task-card__more" aria-label="任务操作">⋯</button>
+                  <button type="button" class="task-card__more" aria-label="任务操作" title="任务操作">
+                    <AppIcon name="more" :size="15" :stroke-width="1.8" />
+                  </button>
                   <template #dropdown>
                     <el-dropdown-menu>
                       <el-dropdown-item
@@ -253,38 +262,45 @@ function discard(task: TaskItem): void {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1px;
-  height: 420px;
-  margin: 6px 0 22px;
+  min-height: 440px;
+  max-height: 600px;
+  margin: 4px 0 18px;
   overflow: hidden;
   border: 1px solid var(--lpp-border);
   border-radius: var(--lpp-radius-card);
   background: var(--lpp-border);
+  box-shadow: var(--lpp-shadow-paper);
 }
 
 .quadrant {
   --quadrant-tone: var(--lpp-border-strong);
+  --quadrant-tint: var(--lpp-surface-2);
   display: flex;
   min-width: 0;
   min-height: 0;
   flex-direction: column;
   background: var(--lpp-surface);
-  box-shadow: inset 3px 0 0 var(--quadrant-tone);
+  box-shadow: inset 0 3px 0 var(--quadrant-tone);
 }
 
 .quadrant--danger {
-  --quadrant-tone: var(--lpp-danger);
+  --quadrant-tone: var(--lpp-accent);
+  --quadrant-tint: var(--lpp-accent-soft);
 }
 
 .quadrant--primary {
   --quadrant-tone: var(--lpp-primary);
+  --quadrant-tint: var(--lpp-primary-soft);
 }
 
 .quadrant--warning {
   --quadrant-tone: var(--lpp-warning);
+  --quadrant-tint: var(--lpp-warning-soft);
 }
 
 .quadrant--muted {
   --quadrant-tone: var(--lpp-text-muted);
+  --quadrant-tint: var(--lpp-surface-2);
 }
 
 .quadrant__head {
@@ -292,8 +308,9 @@ function discard(task: TaskItem): void {
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  padding: 13px 12px 11px 15px;
-  border-bottom: 1px solid var(--lpp-border);
+  padding: 15px 14px 12px;
+  border-bottom: 2px double var(--lpp-border-strong);
+  background: var(--lpp-surface-2);
 }
 
 .quadrant__heading {
@@ -303,17 +320,19 @@ function discard(task: TaskItem): void {
 .quadrant__head h4 {
   overflow: hidden;
   color: var(--lpp-text);
-  font-family: var(--lpp-font-serif);
-  font-size: 17px;
+  font-family: var(--lpp-font-display);
+  font-size: 16px;
   font-weight: 600;
+  letter-spacing: 0.01em;
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .quadrant__head p {
-  margin-top: 2px;
+  margin-top: 3px;
   color: var(--lpp-text-muted);
+  font-family: var(--lpp-font-hand);
   font-size: var(--lpp-font-xs);
   line-height: 1.4;
 }
@@ -322,37 +341,42 @@ function discard(task: TaskItem): void {
   display: flex;
   flex: 0 0 auto;
   align-items: baseline;
-  gap: 2px;
+  gap: 3px;
+  padding: 2px 7px 3px;
+  border-radius: var(--lpp-radius-tag);
+  background: var(--quadrant-tint);
   color: var(--quadrant-tone);
 }
 
 .quadrant__count strong {
   font-family: var(--lpp-font-numeric);
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  line-height: 1;
+  line-height: 1.05;
 }
 
 .quadrant__count span {
   color: var(--lpp-text-muted);
-  font-size: 11px;
+  font-size: var(--lpp-font-xs);
 }
 
 .quadrant__list {
   flex: 1;
   min-height: 0;
-  padding: 10px 12px 12px;
+  padding: 12px;
   overflow: auto;
+  background: var(--lpp-surface);
 }
 
 .quadrant-board--compact .quadrant-sheet {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  height: 420px;
+  min-height: 360px;
+  max-height: 440px;
 }
 
 .quadrant-board--compact .quadrant__head {
-  padding: 10px 9px 8px 12px;
+  padding: 10px 10px 9px;
 }
 
 .quadrant-board--compact .quadrant__head h4 {
@@ -360,13 +384,13 @@ function discard(task: TaskItem): void {
 }
 
 .quadrant-board--compact .quadrant__count strong {
-  font-size: 19px;
+  font-size: 17px;
 }
 
 .quadrant-board--compact .quadrant__list {
   min-height: 96px;
   max-height: 220px;
-  padding: 7px 8px 9px;
+  padding: 8px 9px 10px;
 }
 
 .quadrant-board--compact .quadrant__list.is-empty {
@@ -376,71 +400,93 @@ function discard(task: TaskItem): void {
 .quadrant__list.is-empty {
   display: grid;
   flex: 1;
-  min-height: 160px;
-  margin: 10px 12px 12px 15px;
-  padding: 0;
+  min-height: 180px;
+  margin: 12px;
+  padding: 16px 12px;
   place-items: center;
   border: 1px dashed var(--lpp-border-strong);
   border-radius: var(--lpp-radius-control);
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 23px,
+    var(--lpp-paper-line) 24px
+  );
   color: var(--lpp-text-muted);
   font-size: var(--lpp-font-xs);
+  letter-spacing: 0.02em;
 }
 
 .quadrant__list.is-empty::before {
+  color: var(--lpp-text-muted);
+  opacity: 0.78;
   content: '拖到这里';
 }
 
 .quadrant-board--compact .quadrant__list.is-empty {
-  margin: 7px 8px 9px 12px;
+  margin: 8px 9px 10px;
 }
 
 .task-card {
-  padding: 9px 10px 8px;
+  padding: 11px 12px 10px;
   border: 1px solid var(--lpp-border);
-  border-left: 2px solid var(--quadrant-tone);
+  border-left: 3px solid var(--quadrant-tone);
   border-radius: var(--lpp-radius-control);
   background: var(--lpp-surface);
-  transition: background-color 120ms ease, border-color 120ms ease;
+  box-shadow: 0 1px 2px rgba(30, 42, 36, 0.04);
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .task-card + .task-card {
-  margin-top: 7px;
+  margin-top: 9px;
 }
 
 .task-card:hover {
   border-color: var(--lpp-border-strong);
   border-left-color: var(--quadrant-tone);
-  background: var(--lpp-layer);
+  background: var(--lpp-row-hover);
+  box-shadow: 0 4px 12px -6px rgba(30, 42, 36, 0.16);
+}
+
+.task-card--overdue {
+  border-left-color: var(--lpp-danger);
+  background: color-mix(in srgb, var(--lpp-accent-soft) 28%, var(--lpp-surface));
 }
 
 .task-card--ghost {
   opacity: 0.45;
+  box-shadow: var(--lpp-shadow-flyout);
 }
 
 .task-card--compact {
-  padding: 7px 8px 6px;
+  padding: 8px 9px 7px;
 }
 
 .task-card__top {
   display: flex;
   min-width: 0;
   align-items: flex-start;
-  gap: 4px;
+  gap: 5px;
 }
 
 .task-card__handle {
   flex: 0 0 auto;
   color: var(--lpp-text-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
   cursor: grab;
   letter-spacing: -2px;
-  opacity: 0.55;
+  opacity: 0.45;
+  user-select: none;
+}
+
+.task-card:hover .task-card__handle {
+  opacity: 0.85;
 }
 
 .task-card--readonly .task-card__handle {
   cursor: default;
-  opacity: 0.25;
+  opacity: 0.22;
 }
 
 .task-card__top strong {
@@ -457,7 +503,7 @@ function discard(task: TaskItem): void {
 
 .task-card--compact .task-card__top strong {
   font-size: var(--lpp-font-xs);
-  line-height: 1.4;
+  line-height: 1.45;
   -webkit-line-clamp: 1;
 }
 
@@ -467,19 +513,28 @@ function discard(task: TaskItem): void {
 }
 
 .task-card__more {
+  display: inline-grid;
   flex: 0 0 auto;
-  padding: 0 1px;
-  border: 0;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--lpp-radius-tag);
   background: transparent;
   color: var(--lpp-text-muted);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1;
   cursor: pointer;
-  opacity: 0.45;
+  opacity: 0.55;
+  transition: opacity 140ms ease, background-color 140ms ease, border-color 140ms ease;
 }
 
 .task-card:hover .task-card__more,
 .task-card__more:focus-visible {
+  border-color: var(--lpp-border);
+  background: var(--lpp-surface);
+  color: var(--lpp-text);
   opacity: 1;
 }
 
@@ -490,10 +545,10 @@ function discard(task: TaskItem): void {
 }
 
 .task-card__meta {
-  margin-top: 4px;
+  margin-top: 5px;
   overflow: hidden;
   color: var(--lpp-text-muted);
-  font-size: 12px;
+  font-size: var(--lpp-font-xs);
   line-height: 1.45;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -501,23 +556,29 @@ function discard(task: TaskItem): void {
 
 .task-card--compact .task-card__meta {
   margin-top: 3px;
-  font-size: 11px;
+  font-size: var(--lpp-font-xs);
 }
 
 .task-card__bottom {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  margin-top: 7px;
+  gap: 8px;
+  margin-top: 9px;
+  padding-top: 7px;
+  border-top: 1px solid var(--lpp-paper-line);
 }
 
 .task-status {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  padding: 1px 6px;
+  border: 1px solid var(--lpp-border);
+  border-radius: var(--lpp-radius-tag);
+  background: var(--lpp-layer);
   color: var(--lpp-text-muted);
-  font-size: 11px;
+  font-size: var(--lpp-font-xs);
   line-height: 1.4;
   white-space: nowrap;
 }
@@ -528,22 +589,26 @@ function discard(task: TaskItem): void {
   border-radius: 50%;
   background: currentColor;
   content: '';
-  opacity: 0.65;
+  opacity: 0.8;
 }
 
 .task-status--reviewing {
+  border-color: color-mix(in srgb, var(--lpp-warning) 26%, var(--lpp-surface));
+  background: var(--lpp-warning-soft);
   color: var(--lpp-warning);
 }
 
 .task-status--passed,
 .task-status--exported {
+  border-color: color-mix(in srgb, var(--lpp-success) 24%, var(--lpp-surface));
+  background: var(--lpp-success-soft);
   color: var(--lpp-success);
 }
 
 .task-card__due {
   color: var(--lpp-text-muted);
   font-family: var(--lpp-font-numeric);
-  font-size: 11px;
+  font-size: var(--lpp-font-xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
