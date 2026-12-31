@@ -423,10 +423,10 @@ onMounted(() => {
   <div class="tasks page">
     <PageHeader
       title="任务"
-      description="生成草稿后仍为“待开始”，随导入、审查与导出自动更新。"
+      description="生成草稿后仍为“待开始”，随导入、审查与导出自动更新；草稿为未审查占位模板，经插件端完善审查后方可导出。"
     >
       <template #meta>
-        <p class="muted">教师 / 教研组长</p>
+        <span class="muted meta-line">教师 / 教研组长</span>
       </template>
       <template #actions>
         <el-button type="primary" @click="openCreate">
@@ -625,11 +625,6 @@ onMounted(() => {
         </el-button>
       </template>
     </DataTable>
-
-    <p class="footnote">
-      <AppIcon name="info" :size="13" />
-      <span>草稿为未审查占位模板；经插件端完善、审查并上传通过后方可导出。</span>
-    </p>
 
     <el-dialog v-model="dialogVisible" title="新建任务" width="min(520px, 92vw)" destroy-on-close>
       <el-alert v-if="formError" :title="formError" type="error" :closable="false" show-icon />

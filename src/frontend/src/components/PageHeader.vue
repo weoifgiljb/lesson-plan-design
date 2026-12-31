@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
+
 defineProps<{
   title: string
   description?: string
@@ -11,8 +13,15 @@ defineProps<{
       <div v-if="$slots.back" class="page-header__back">
         <slot name="back" />
       </div>
-      <h1>{{ title }}</h1>
-      <p v-if="description">{{ description }}</p>
+      <div class="page-header__title">
+        <h1>{{ title }}</h1>
+        <el-tooltip v-if="description" :content="description" placement="top" :show-after="120">
+          <button type="button" class="tip-icon" :aria-label="description">
+            <AppIcon name="info" :size="15" />
+            <span class="sr-only">{{ description }}</span>
+          </button>
+        </el-tooltip>
+      </div>
       <slot name="meta" />
     </div>
     <div v-if="$slots.actions" class="page-header__actions">
@@ -32,11 +41,22 @@ defineProps<{
 }
 
 .page-header__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
   min-width: 0;
 }
 
 .page-header__back {
   margin-bottom: 6px;
+}
+
+.page-header__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .page-header h1 {

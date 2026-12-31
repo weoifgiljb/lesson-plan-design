@@ -143,9 +143,13 @@ async function download(row: Pick<SampleItem, 'sampleId' | 'title'>): Promise<vo
 <template>
   <section class="samples">
     <header class="head">
-      <div>
+      <div class="head__title">
         <h1>样例库</h1>
-        <p class="lead">通过校验的参考样例，可直接下载。</p>
+        <el-tooltip content="通过校验的参考样例，可直接下载。" placement="top" :show-after="120">
+          <button type="button" class="tip-icon" aria-label="样例库说明">
+            <AppIcon name="info" :size="14" />
+          </button>
+        </el-tooltip>
       </div>
       <div class="actions">
         <el-input v-model="filters.course" class="filter" placeholder="课程" clearable />
