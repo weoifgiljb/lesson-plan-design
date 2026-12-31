@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { sealSuccess } from '@/utils/seal-toast'
@@ -24,7 +24,12 @@ const canImport = computed(() => session.role === 'teacher' || session.role === 
 
 type ViewMode = 'paper' | 'markdown' | 'json'
 
-const detail = useApiRequest(() => getPlan(planId))
+const requestedVersion = computed(() => {
+  const raw = Number(route.query.version)
+  return Number.isFinite(raw) && raw > 0 ? raw : undefined
+})
+
+const detail = useApiRequest(() => getPlan(planId, requestedVersion.value))
 const booting = ref(true)
 const viewMode = ref<ViewMode>('paper')
 const marginOpen = ref(false)
@@ -147,6 +152,10 @@ async function onVersionFile(event: Event): Promise<void> {
   }
 }
 
+watch(requestedVersion, () => {
+  void load()
+})
+
 onMounted(() => {
   if (!Number.isFinite(planId)) {
     void router.replace('/plans')
@@ -169,7 +178,7 @@ onMounted(() => {
     >
       <template #meta>
         <p v-if="plan" class="muted">
-          v{{ plan.versionNo }} · 校标仿真预览 · 只读
+          v{{ plan.versionNo }}{{ requestedVersion ? '（指定历史版本）' : '' }} · 校标仿真预览 · 只读
         </p>
       </template>
       <template #actions>

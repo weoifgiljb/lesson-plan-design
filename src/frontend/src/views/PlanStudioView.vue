@@ -101,6 +101,44 @@ const generating = ref(false)
 const validating = ref(false)
 const saving = ref(false)
 const lastWarning = ref('')
+const aiElapsed = ref(0)
+let aiTimer: ReturnType<typeof setInterval> | null = null
+
+const AI_STAGES = [
+  { at: 0, label: '连接模型并发送课题要求' },
+  { at: 4, label: '构建教学目的与三维目标' },
+  { at: 12, label: '编排八步教学流程与时间分配' },
+  { at: 24, label: '等待模型输出完整结构化 JSON' },
+  { at: 38, label: '执行校标结构校验与规则自检' },
+]
+
+const aiCurrentStageIndex = computed(() => {
+  let idx = 0
+  for (let i = 0; i < AI_STAGES.length; i++) {
+    if (aiElapsed.value >= AI_STAGES[i].at) idx = i
+  }
+  return idx
+})
+
+const aiProgressPercent = computed(() => {
+  if (!generating.value) return 0
+  return Math.min(94, Math.round(12 + aiElapsed.value * 2.1))
+})
+
+function startAiTimer(): void {
+  stopAiTimer()
+  aiElapsed.value = 0
+  aiTimer = setInterval(() => {
+    aiElapsed.value += 1
+  }, 1000)
+}
+
+function stopAiTimer(): void {
+  if (aiTimer !== null) {
+    clearInterval(aiTimer)
+    aiTimer = null
+  }
+}
 
 const validation = ref<ValidationResult | null>(null)
 const score = ref<ScoreResult | null>(null)
@@ -361,6 +399,7 @@ async function runAiGenerate(): Promise<void> {
   }
   generating.value = true
   lastWarning.value = ''
+  startAiTimer()
   try {
     const res = await generateAiPlan({
       course: form.course,
@@ -403,6 +442,7 @@ async function runAiGenerate(): Promise<void> {
   } catch (caught) {
     handleError(caught, 'AI 起草失败')
   } finally {
+    stopAiTimer()
     generating.value = false
   }
 }
@@ -685,7 +725,10 @@ onMounted(async () => {
       <aside class="studio-side">
         <section class="side-card">
           <div class="side-head">
-            <h3>五维评分</h3>
+            <div class="side-title-group">
+              <h3>结构自检分</h3>
+              <span class="rule-badge">规则初评 · 非终审</span>
+            </div>
             <strong class="score-num">{{ score ? score.score : '—' }}</strong>
           </div>
           <p v-if="!score" class="muted">点击上方「校验与评分」或套用样例后显示得分。</p>
@@ -707,8 +750,16 @@ onMounted(async () => {
                 {{ (dim.reasons ?? dim.deductions ?? []).join('；') }}
               </p>
             </div>
+            <p v-if="score.score >= 95" class="nearest-sample">
+              规则项已全部命中；教学深度、内容准确性与闭环质量仍需对抗审校或人工把关。
+            </p>
             <p v-if="score.nearestSample?.file" class="nearest-sample">
-              最接近样例：{{ score.nearestSample.file }}（相似度 {{ Math.round((score.nearestSample.overlap ?? 0) * 100) }}%）
+              <template v-if="(score.nearestSample.overlap ?? 0) >= 0.05">
+                最接近样例：{{ score.nearestSample.file }}（相似度 {{ Math.round((score.nearestSample.overlap ?? 0) * 100) }}%）
+              </template>
+              <template v-else>
+                跨学科课题：库内暂无高相似样例（{{ score.nearestSample.file }} 相似度 &lt;5%）
+              </template>
             </p>
           </div>
         </section>
@@ -751,10 +802,28 @@ onMounted(async () => {
           />
         </el-form-item>
       </el-form>
+      <div v-if="generating" class="ai-progress-box">
+        <div class="ai-progress-head">
+          <span>正在生成教案初稿…</span>
+          <span class="ai-elapsed">已耗时 {{ aiElapsed }}s</span>
+        </div>
+        <el-progress :percentage="aiProgressPercent" :stroke-width="8" :show-text="false" striped striped-flow />
+        <ul class="ai-stage-list">
+          <li
+            v-for="(stage, idx) in AI_STAGES"
+            :key="stage.label"
+            :class="{ 'is-done': idx < aiCurrentStageIndex, 'is-active': idx === aiCurrentStageIndex }"
+          >
+            {{ idx < aiCurrentStageIndex ? '✓' : idx === aiCurrentStageIndex ? '●' : '○' }} {{ stage.label }}
+          </li>
+        </ul>
+      </div>
       <template #footer>
-        <el-button @click="aiConfigOpen = true">AI 设置</el-button>
-        <el-button @click="aiDialogOpen = false">取消</el-button>
-        <el-button type="primary" :loading="generating" @click="runAiGenerate">开始起草</el-button>
+        <el-button :disabled="generating" @click="aiConfigOpen = true">AI 设置</el-button>
+        <el-button :disabled="generating" @click="aiDialogOpen = false">取消</el-button>
+        <el-button type="primary" :loading="generating" @click="runAiGenerate">
+          {{ generating ? `生成中（${aiElapsed}s）` : '开始起草' }}
+        </el-button>
       </template>
     </el-dialog>
 
@@ -961,7 +1030,63 @@ onMounted(async () => {
   padding-top: 8px;
   border-top: 1px dashed var(--lpp-border);
   font-size: 11.5px;
+  line-height: 1.5;
   color: var(--lpp-muted);
+}
+
+.side-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rule-badge {
+  font-size: 11px;
+  color: var(--lpp-muted);
+}
+
+.ai-progress-box {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--lpp-border);
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.ai-progress-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lpp-ink);
+}
+
+.ai-elapsed {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--lpp-accent);
+}
+
+.ai-stage-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--lpp-muted);
+}
+
+.ai-stage-list .is-done {
+  color: #047857;
+}
+
+.ai-stage-list .is-active {
+  color: var(--lpp-ink);
+  font-weight: 600;
 }
 
 .issue-list {

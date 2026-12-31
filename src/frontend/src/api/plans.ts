@@ -28,8 +28,11 @@ export function listPlans(query: PlanQuery = {}): Promise<Paged<PlanListItem>> {
   return client.get<Paged<PlanListItem>>('/api/v1/plans', query as Record<string, unknown>)
 }
 
-export function getPlan(planId: number): Promise<PlanDetail> {
-  return client.get<PlanDetail>(`/api/v1/plans/${planId}`)
+export function getPlan(planId: number, version?: number): Promise<PlanDetail> {
+  return client.get<PlanDetail>(
+    `/api/v1/plans/${planId}`,
+    version ? ({ version } as Record<string, unknown>) : undefined,
+  )
 }
 
 export function listPlanVersions(planId: number): Promise<{ planId: number; items: PlanVersion[]; total: number }> {

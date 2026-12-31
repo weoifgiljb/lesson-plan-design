@@ -80,10 +80,18 @@ def list_plans(
 
 @router.get("/plans/{plan_id}", response_model=schemas.PlanDetailOut)
 def plan_detail(
-    request: Request, plan_id: int, context: dict[str, Any] = Depends(current_context)
+    request: Request,
+    plan_id: int,
+    version: int | None = Query(None, ge=1),
+    context: dict[str, Any] = Depends(current_context),
 ) -> dict[str, Any]:
     return plan_service.plan_detail(
-        context["repo"], context["user"], plan_id, ip=_client_ip(request), trace_id=_trace_id(request)
+        context["repo"],
+        context["user"],
+        plan_id,
+        version_no=version,
+        ip=_client_ip(request),
+        trace_id=_trace_id(request),
     )
 
 

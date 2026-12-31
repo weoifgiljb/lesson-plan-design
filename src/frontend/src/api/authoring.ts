@@ -112,7 +112,7 @@ export function generateDraft(payload: GenerateDraftPayload): Promise<GenerateRe
 }
 
 export function generateAiPlan(payload: GenerateAiPayload): Promise<GenerateResult> {
-  return client.post<GenerateResult>('/api/v1/authoring/generate-ai', payload)
+  return client.post<GenerateResult>('/api/v1/authoring/generate-ai', payload, { timeout: 120000 })
 }
 
 export function validateAndScorePlan(plan: Record<string, unknown>): Promise<ValidateScoreResult> {
