@@ -8,6 +8,9 @@ defineProps<{
 <template>
   <header class="page-header">
     <div class="page-header__text">
+      <div v-if="$slots.back" class="page-header__back">
+        <slot name="back" />
+      </div>
       <h1>{{ title }}</h1>
       <p v-if="description">{{ description }}</p>
       <slot name="meta" />
@@ -32,6 +35,10 @@ defineProps<{
   min-width: 0;
 }
 
+.page-header__back {
+  margin-bottom: 6px;
+}
+
 .page-header h1 {
   position: relative;
   display: inline-block;
@@ -45,17 +52,18 @@ defineProps<{
   content: '';
   position: absolute;
   right: 0;
-  bottom: -5px;
+  bottom: -6px;
   left: 0;
-  height: 2px;
+  height: 1px;
   background: var(--lpp-brass);
+  opacity: 0.72;
   transform-origin: left center;
   animation: ink-underline 320ms ease-out 80ms both;
 }
 
 .page-header p {
   max-width: 60ch;
-  margin-top: 4px;
+  margin-top: 12px;
   color: var(--lpp-text-muted);
   font-size: var(--lpp-font-sm);
   line-height: 1.55;
@@ -64,7 +72,7 @@ defineProps<{
 .page-header__actions {
   display: flex;
   flex: 0 0 auto;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--lpp-space-2);
 }
@@ -74,6 +82,10 @@ defineProps<{
     flex-direction: column;
     align-items: flex-start;
     gap: var(--lpp-space-3);
+  }
+
+  .page-header__actions {
+    flex-wrap: wrap;
   }
 
   .page-header h1 {

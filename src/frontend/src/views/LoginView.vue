@@ -124,7 +124,7 @@ onMounted(() => {
           <path d="M214 100l24-8 32 96-24 8z" opacity="0.6" />
           <path d="M238 92l10-4 8 22-10 4z" opacity="0.9" />
         </svg>
-        <figcaption>备课案头 · 教案本 / 朱笔 / 印章</figcaption>
+        <figcaption>教案本 · 朱笔 · 印章</figcaption>
       </figure>
 
       <div class="story-foot">

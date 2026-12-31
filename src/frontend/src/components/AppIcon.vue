@@ -30,6 +30,9 @@ type IconName =
   | 'grip'
   | 'more'
   | 'info'
+  | 'arrow-left'
+  | 'eye'
+  | 'filter'
 
 interface IconDef {
   paths?: string[]
@@ -146,6 +149,16 @@ const ICONS: Record<IconName, IconDef> = {
       { cx: 12, cy: 12, r: 8.5 },
       { cx: 12, cy: 8, r: 0.8 },
     ],
+  },
+  'arrow-left': {
+    paths: ['M19 12H5', 'M11 6l-6 6 6 6'],
+  },
+  eye: {
+    paths: ['M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z'],
+    circles: [{ cx: 12, cy: 12, r: 2.8 }],
+  },
+  filter: {
+    paths: ['M4 6h16l-6 7v5l-4 2v-7z'],
   },
 }
 

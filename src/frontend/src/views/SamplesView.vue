@@ -9,8 +9,11 @@ import {
   type SampleQuery,
 } from '@/api/samples'
 import type { SampleDetail, SampleItem } from '@/api/models'
+import AppIcon from '@/components/AppIcon.vue'
 import { useApiRequest } from '@/composables/useApiRequest'
+import { copyText } from '@/utils/clipboard'
 import { saveBlob } from '@/utils/download'
+import { sealSuccess } from '@/utils/seal-toast'
 
 const filters = reactive({ course: '', week: '', page: 1, pageSize: 20 })
 
@@ -30,9 +33,64 @@ const total = computed(() => data.value?.total ?? 0)
 
 const uploadError = ref('')
 const uploading = ref(false)
+const fileInput = ref<HTMLInputElement | null>(null)
 const detail = ref<SampleDetail | null>(null)
 const detailError = ref('')
 const detailOpen = ref(false)
+const detailTab = ref<'fields' | 'json'>('fields')
+
+const FIELD_LABELS: Record<string, string> = {
+  school: '学校',
+  academicYear: '学年',
+  semester: '学期',
+  course: '课程',
+  teachingGroup: '教研组',
+  teacher: '教师',
+  teachingObject: '授课对象',
+  teachDate: '授课日期',
+  contentTitle: '课题',
+  contentDetail: '内容说明',
+  plannedHours: '学时',
+  teachingPurpose: '教学目的',
+  knowledgeGoals: '知识目标',
+  abilityGoals: '能力目标',
+  qualityGoals: '素质目标',
+  keyPoints: '教学重点',
+  difficultPoints: '教学难点',
+}
+
+const detailFields = computed(() => {
+  const raw = (detail.value?.content ?? {}) as Record<string, unknown>
+  return Object.entries(FIELD_LABELS)
+    .map(([key, label]) => {
+      const value = raw[key]
+      if (value === null || value === undefined || value === '') return null
+      return { key, label, value: String(value) }
+    })
+    .filter((item): item is { key: string; label: string; value: string } => item !== null)
+})
+
+const detailJson = computed(() => JSON.stringify(detail.value?.content ?? {}, null, 2))
+
+function shortHash(hash: string | null | undefined): string {
+  if (!hash) return '—'
+  return hash.length > 16 ? `${hash.slice(0, 8)}…${hash.slice(-6)}` : hash
+}
+
+async function copyHash(hash: string | null | undefined): Promise<void> {
+  if (!hash) return
+  if (await copyText(hash)) sealSuccess('已复制 planHash')
+}
+
+async function copyJson(): Promise<void> {
+  if (!detail.value) return
+  if (await copyText(detailJson.value)) sealSuccess('已复制 JSON')
+}
+
+function openUploadPicker(): void {
+  if (uploading.value) return
+  fileInput.value?.click()
+}
 
 async function onUpload(event: Event): Promise<void> {
   const input = event.target as HTMLInputElement
@@ -43,6 +101,7 @@ async function onUpload(event: Event): Promise<void> {
   try {
     await createSample(file)
     await load()
+    sealSuccess('样例已上传')
   } catch (caught) {
     uploadError.value = caught instanceof Error ? caught.message : '上传失败'
   } finally {
@@ -53,6 +112,7 @@ async function onUpload(event: Event): Promise<void> {
 
 async function openDetail(row: SampleItem): Promise<void> {
   detailOpen.value = true
+  detailTab.value = 'fields'
   detail.value = null
   detailError.value = ''
   try {
@@ -62,7 +122,7 @@ async function openDetail(row: SampleItem): Promise<void> {
   }
 }
 
-async function download(row: SampleItem): Promise<void> {
+async function download(row: Pick<SampleItem, 'sampleId' | 'title'>): Promise<void> {
   try {
     const blob = await downloadSample(row.sampleId)
     saveBlob(blob, `sample-${row.sampleId}.json`)
@@ -83,10 +143,25 @@ async function download(row: SampleItem): Promise<void> {
       <div class="actions">
         <el-input v-model="filters.course" class="filter" placeholder="课程" clearable />
         <el-input v-model="filters.week" class="filter-sm" placeholder="周次" clearable />
-        <label class="upload">
-          <input type="file" accept="application/json,.json" :disabled="uploading" @change="onUpload" />
-          <el-button type="primary" :loading="uploading">上传样例</el-button>
-        </label>
+        <input
+          ref="fileInput"
+          class="hidden-file"
+          type="file"
+          accept="application/json,.json"
+          :disabled="uploading"
+          @change="onUpload"
+        />
+        <el-button
+          type="primary"
+          class="icon-btn"
+          title="上传样例"
+          aria-label="上传样例"
+          :loading="uploading"
+          @click="openUploadPicker"
+        >
+          <AppIcon v-if="!uploading" name="upload" :size="15" />
+          <span class="sr-only">上传样例</span>
+        </el-button>
       </div>
     </header>
 
@@ -124,8 +199,28 @@ async function download(row: SampleItem): Promise<void> {
           </div>
         </div>
         <div class="sample-actions">
-          <el-button link type="primary" @click.stop="openDetail(row)">预览</el-button>
-          <el-button link type="primary" @click.stop="download(row)">下载</el-button>
+          <el-button
+            class="icon-action"
+            link
+            type="primary"
+            title="预览"
+            aria-label="预览"
+            @click.stop="openDetail(row)"
+          >
+            <AppIcon name="eye" :size="16" />
+            <span class="sr-only">预览</span>
+          </el-button>
+          <el-button
+            class="icon-action"
+            link
+            type="primary"
+            title="下载"
+            aria-label="下载"
+            @click.stop="download(row)"
+          >
+            <AppIcon name="download" :size="16" />
+            <span class="sr-only">下载</span>
+          </el-button>
         </div>
       </article>
 
@@ -146,21 +241,78 @@ async function download(row: SampleItem): Promise<void> {
       />
     </footer>
 
-    <el-drawer v-model="detailOpen" title="样例详情" size="46%">
+    <el-drawer v-model="detailOpen" title="样例详情" size="min(560px, 94vw)">
       <el-alert v-if="detailError" type="error" :closable="false" show-icon :title="detailError" />
       <template v-if="detail">
-        <dl class="meta">
-          <dt>课题</dt><dd>{{ detail.title }}</dd>
-          <dt>课程</dt><dd>{{ detail.course }}</dd>
-          <dt>位置</dt><dd>第 {{ detail.week }} 周 · 第 {{ detail.session }} 次</dd>
-          <dt>planHash</dt><dd class="mono">{{ detail.planHash }}</dd>
-          <dt>完整性</dt>
-          <dd>
+        <div class="drawer-head">
+          <div>
+            <h3>{{ detail.title }}</h3>
+            <p>{{ detail.course }} · 第 {{ detail.week }} 周第 {{ detail.session }} 次</p>
+          </div>
+          <el-tag :type="detail.complete ? 'success' : 'warning'" disable-transitions>
             {{ detail.complete ? '完整' : '不完整' }}
-            <span v-if="detail.assetsOk === false" class="warn">（资产哈希不一致）</span>
-          </dd>
+          </el-tag>
+        </div>
+
+        <dl class="meta">
+          <div class="meta-row">
+            <dt>planHash</dt>
+            <dd class="meta-hash">
+              <span class="mono" :title="detail.planHash">{{ shortHash(detail.planHash) }}</span>
+              <button
+                v-if="detail.planHash"
+                type="button"
+                class="hash-copy"
+                title="复制完整 planHash"
+                aria-label="复制 planHash"
+                @click="copyHash(detail.planHash)"
+              >
+                复制
+              </button>
+            </dd>
+          </div>
+          <div v-if="detail.assetsOk === false" class="meta-row">
+            <dt>资产校验</dt>
+            <dd><span class="warn">哈希不一致</span></dd>
+          </div>
         </dl>
-        <pre class="json">{{ JSON.stringify(detail.content ?? {}, null, 2) }}</pre>
+
+        <div class="drawer-bar">
+          <div class="tab-switch" role="group" aria-label="内容视图">
+            <button
+              type="button"
+              :class="{ 'is-active': detailTab === 'fields' }"
+              @click="detailTab = 'fields'"
+            >
+              内容
+            </button>
+            <button
+              type="button"
+              :class="{ 'is-active': detailTab === 'json' }"
+              @click="detailTab = 'json'"
+            >
+              JSON
+            </button>
+          </div>
+          <div class="drawer-bar__actions">
+            <button v-if="detailTab === 'json'" type="button" class="mini-btn" @click="copyJson">
+              复制
+            </button>
+            <button type="button" class="mini-btn mini-btn--primary" @click="download(detail)">
+              <AppIcon name="download" :size="13" />
+              下载
+            </button>
+          </div>
+        </div>
+
+        <dl v-if="detailTab === 'fields' && detailFields.length" class="fields-list">
+          <div v-for="field in detailFields" :key="field.key" class="field-item">
+            <dt>{{ field.label }}</dt>
+            <dd>{{ field.value }}</dd>
+          </div>
+        </dl>
+        <p v-else-if="detailTab === 'fields'" class="loading">暂无可展示的结构字段，可切换 JSON 查看。</p>
+        <pre v-else class="json">{{ detailJson }}</pre>
       </template>
       <p v-else-if="!detailError" class="loading">加载中…</p>
     </el-drawer>
@@ -218,8 +370,42 @@ async function download(row: SampleItem): Promise<void> {
   width: 90px;
 }
 
-.upload input {
+.hidden-file {
   display: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.icon-action {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin: 0;
+  border-radius: var(--lpp-radius-control);
+}
+
+.icon-action:hover {
+  background: var(--lpp-primary-soft);
 }
 
 .shelf {
@@ -347,12 +533,44 @@ async function download(row: SampleItem): Promise<void> {
   justify-content: flex-end;
 }
 
+.drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--lpp-border);
+}
+
+.drawer-head h3 {
+  margin: 0;
+  color: var(--lpp-text);
+  font-family: var(--lpp-font-display);
+  font-size: var(--lpp-font-lg);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.drawer-head p {
+  margin: 4px 0 0;
+  color: var(--lpp-text-muted);
+  font-size: var(--lpp-font-xs);
+}
+
 .meta {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 14px;
+  font-size: var(--lpp-font-xs);
+}
+
+.meta-row {
   display: grid;
-  grid-template-columns: 90px 1fr;
-  gap: 6px 12px;
-  margin: 0 0 12px;
-  font-size: 13px;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--lpp-paper-line);
 }
 
 .meta dt {
@@ -361,11 +579,138 @@ async function download(row: SampleItem): Promise<void> {
 
 .meta dd {
   margin: 0;
+  min-width: 0;
+}
+
+.meta-hash {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .mono {
-  font-family: var(--lpp-font-mono, ui-monospace, monospace);
-  word-break: break-all;
+  font-family: var(--lpp-mono);
+  color: var(--lpp-text);
+}
+
+.hash-copy {
+  padding: 1px 7px;
+  border: 1px solid var(--lpp-border);
+  border-radius: var(--lpp-radius-tag);
+  background: var(--lpp-surface-2);
+  color: var(--lpp-primary);
+  font-size: var(--lpp-font-xs);
+  cursor: pointer;
+}
+
+.hash-copy:hover {
+  border-color: var(--lpp-primary);
+  background: var(--lpp-primary-soft);
+}
+
+.drawer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tab-switch {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--lpp-border);
+  border-radius: var(--lpp-radius-control);
+  background: var(--lpp-surface-2);
+}
+
+.tab-switch button {
+  height: 26px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--lpp-text-muted);
+  font-size: var(--lpp-font-xs);
+  cursor: pointer;
+}
+
+.tab-switch button.is-active {
+  background: var(--lpp-surface);
+  color: var(--lpp-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(30, 42, 36, 0.08);
+}
+
+.drawer-bar__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--lpp-border);
+  border-radius: var(--lpp-radius-control);
+  background: var(--lpp-surface);
+  color: var(--lpp-text);
+  font-size: var(--lpp-font-xs);
+  cursor: pointer;
+}
+
+.mini-btn:hover {
+  background: var(--lpp-row-hover);
+  border-color: var(--lpp-border-strong);
+}
+
+.mini-btn--primary {
+  border-color: var(--lpp-primary);
+  background: var(--lpp-primary);
+  color: var(--lpp-surface);
+}
+
+.mini-btn--primary:hover {
+  background: var(--lpp-primary-hover);
+  border-color: var(--lpp-primary-hover);
+}
+
+.fields-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border: 1px solid var(--lpp-border);
+  border-radius: var(--lpp-radius-card);
+  background: var(--lpp-surface);
+  overflow: hidden;
+}
+
+.field-item {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--lpp-paper-line);
+  font-size: var(--lpp-font-xs);
+  line-height: 1.6;
+}
+
+.field-item:last-child {
+  border-bottom: 0;
+}
+
+.field-item dt {
+  color: var(--lpp-text-muted);
+}
+
+.field-item dd {
+  margin: 0;
+  color: var(--lpp-text);
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .warn {
@@ -373,13 +718,19 @@ async function download(row: SampleItem): Promise<void> {
 }
 
 .json {
-  max-height: 60vh;
+  margin: 0;
+  max-height: 62vh;
   overflow: auto;
-  padding: 12px;
-  border: 1px solid var(--lpp-border);
-  border-radius: var(--lpp-radius-control);
-  background: var(--lpp-layer);
-  font-size: 12px;
+  padding: 14px;
+  border: 1px solid var(--lpp-border-strong);
+  border-radius: var(--lpp-radius-card);
+  background: var(--lpp-nameplate);
+  color: var(--lpp-nameplate-text);
+  font-family: var(--lpp-mono);
+  font-size: var(--lpp-font-xs);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .loading {
