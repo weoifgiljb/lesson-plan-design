@@ -26,6 +26,7 @@ const form = reactive({
 const loading = ref(false)
 const errorMessage = ref('')
 const errorTrace = ref('')
+const loginArtFailed = ref(false)
 
 const rules: FormRules = {
   username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
@@ -81,30 +82,39 @@ onMounted(() => {
         <p class="story-kicker">备课案头 · 纸墨批注</p>
         <h1>把每一份教案，<br />摊开在案头。</h1>
         <p class="story-lead">
-          三维目标、八步流程与证据链，落在同一张工作台上。写完、审完、导出，不用换工具。
+          三维目标、八步流程与证据链，合于一张案头。
         </p>
 
         <ul class="story-rules">
           <li>
             <em>01</em>
             <strong>结构可校验</strong>
-            <span>校标字段、八步流程与分钟合计，导入即校验。</span>
+            <span>字段、流程与分钟合计，导入即验。</span>
           </li>
           <li>
             <em>02</em>
             <strong>证据可追溯</strong>
-            <span>哈希、轮次、放行记录与审查状态，五项逐条对照。</span>
+            <span>哈希、轮次与放行记录，逐条对照。</span>
           </li>
           <li>
             <em>03</em>
             <strong>版本可回滚</strong>
-            <span>每次修订留下版本链与差异，导出的 DOCX 带哈希。</span>
+            <span>修订留链，导出 DOCX 附带哈希。</span>
           </li>
         </ul>
       </div>
 
       <figure class="story-art-frame" aria-hidden="true">
-        <svg viewBox="0 0 320 400" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <img
+          v-if="!loginArtFailed"
+          src="/illustrations/login-desk.jpg"
+          alt=""
+          loading="eager"
+          decoding="async"
+          class="story-art-img"
+          @error="loginArtFailed = true"
+        />
+        <svg v-else viewBox="0 0 320 400" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
           <path d="M58 118l150-34 54 214-150 38z" opacity="0.9" />
           <path d="M76 128l126-30 42 178-126 34z" opacity="0.55" />
           <path d="M94 151l88-21M101 180l88-21M108 209l82-20M115 238l70-17M122 267l64-15" opacity="0.55" />
@@ -281,7 +291,7 @@ onMounted(() => {
 .story-rules em {
   color: var(--lpp-accent-on-dark);
   font-family: var(--lpp-font-numeric);
-  font-size: 11px;
+  font-size: var(--lpp-font-xs);
   font-style: normal;
   letter-spacing: 0.08em;
 }
@@ -305,26 +315,37 @@ onMounted(() => {
   width: min(33%, 270px);
   margin: 0;
   padding: 9px 9px 6px;
-  border: 1px solid rgba(247, 241, 228, 0.5);
-  background: var(--lpp-surface);
-  box-shadow: var(--lpp-shadow-paper);
+  border: 1px solid rgba(247, 241, 228, 0.35);
+  border-radius: var(--lpp-radius-control);
+  background: var(--lpp-nameplate);
+  box-shadow: var(--lpp-shadow-float);
   transform: rotate(-1.5deg);
   pointer-events: none;
 }
 
+.story-art-img,
 .story-art-frame svg {
   display: block;
   width: 100%;
   height: auto;
-  color: var(--lpp-nameplate);
-  opacity: 0.78;
+  border-radius: 3px;
+}
+
+.story-art-img {
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+}
+
+.story-art-frame svg {
+  color: var(--lpp-nameplate-text);
+  opacity: 0.72;
 }
 
 .story-art-frame figcaption {
-  margin-top: 4px;
-  color: var(--lpp-brass-ink);
+  margin-top: 6px;
+  color: var(--lpp-nameplate-muted);
   font-family: var(--lpp-font-hand);
-  font-size: 10px;
+  font-size: var(--lpp-font-xs);
   text-align: center;
   letter-spacing: 0.04em;
 }

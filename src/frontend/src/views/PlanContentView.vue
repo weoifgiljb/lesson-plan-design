@@ -315,11 +315,13 @@ onMounted(() => {
 .source-card {
   margin: 0;
   padding: 16px;
-  border-radius: 8px;
-  background: #0f172a;
-  color: #e2e8f0;
-  font-size: 12.5px;
-  line-height: 1.6;
+  border: 1px solid var(--lpp-border-strong);
+  border-radius: var(--lpp-radius-card);
+  background: var(--lpp-nameplate);
+  color: var(--lpp-nameplate-text);
+  font-family: var(--lpp-mono);
+  font-size: var(--lpp-font-xs);
+  line-height: 1.65;
   overflow-x: auto;
   white-space: pre-wrap;
   word-break: break-word;
