@@ -19,6 +19,7 @@ import {
   restoreTask,
 } from '@/api/tasks'
 import type { TaskCreatePayload } from '@/api/tasks'
+import AppIcon from '@/components/AppIcon.vue'
 import DataTable from '@/components/DataTable.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StatePanel from '@/components/StatePanel.vue'
@@ -76,7 +77,7 @@ const columns: TableColumn[] = [
   { key: 'teacher', label: '教师', width: 90 },
   { key: 'status', label: '状态', width: 96 },
   { key: 'dueDate', label: '截止', width: 150 },
-  { key: 'actions', label: '操作', width: 230, align: 'right' },
+  { key: 'actions', label: '操作', width: 120, align: 'right' },
 ]
 
 const statusOptions = [
@@ -216,7 +217,7 @@ async function onDraft(task: TaskItem): Promise<void> {
   try {
     try {
       await ElMessageBox.confirm(
-        `将为「${task.title}」生成未审查的占位模板，教学内容需自行填写。生成草稿不推进任务状态，已有教案会直接打开，不覆盖原版本。继续吗？`,
+        `将为「${task.title}」创建未审查占位模板（不推进任务状态）；已有教案则直接打开。`,
         '生成草稿教案',
         { type: 'info', confirmButtonText: '生成草稿', cancelButtonText: '取消' },
       )
@@ -404,13 +405,16 @@ onMounted(() => {
   <div class="tasks page">
     <PageHeader
       title="任务"
-      description="新建任务生成草稿后仍为“待开始”。导入教案、审查和导出时，任务进度会自动更新。"
+      description="生成草稿后仍为“待开始”，随导入、审查与导出自动更新。"
     >
       <template #meta>
         <p class="muted">教师 / 教研组长</p>
       </template>
       <template #actions>
-        <el-button type="primary" @click="openCreate">新建任务</el-button>
+        <el-button type="primary" @click="openCreate">
+          <AppIcon name="plus" :size="15" class="btn-icon" />
+          新建任务
+        </el-button>
       </template>
     </PageHeader>
 
@@ -418,23 +422,31 @@ onMounted(() => {
       <div class="view-switch" role="group" aria-label="任务视图">
         <button
           type="button"
+          class="view-switch__icon"
           :class="{ 'is-active': viewMode === 'board' }"
           :aria-pressed="viewMode === 'board'"
+          aria-label="看板"
+          title="看板"
           @click="switchView('board')"
         >
-          看板
+          <AppIcon name="board" :size="15" />
+          <span class="sr-only">看板</span>
         </button>
         <button
           type="button"
+          class="view-switch__icon"
           :class="{ 'is-active': viewMode === 'list' }"
           :aria-pressed="viewMode === 'list'"
+          aria-label="列表"
+          title="列表"
           @click="switchView('list')"
         >
-          列表
+          <AppIcon name="list" :size="15" />
+          <span class="sr-only">列表</span>
         </button>
       </div>
       <span class="view-hint">
-        {{ viewMode === 'board' ? '拖拽卡片调整象限；已完成和已废弃默认不显示' : '列表保留全部状态，可恢复已废弃任务' }}
+        {{ viewMode === 'board' ? '拖拽调象限 · 隐藏已完成/已废弃' : '含全部状态 · 可恢复已废弃' }}
       </span>
     </div>
 
@@ -456,16 +468,22 @@ onMounted(() => {
         placeholder="周次"
         aria-label="按周次筛选"
       />
-      <el-button @click="applyFilters">查询</el-button>
-      <el-button text @click="resetFilters">重置</el-button>
-      <span class="board-total">{{ boardTasks.length }} 项未结束</span>
+      <el-button class="icon-btn" title="查询" aria-label="查询" @click="applyFilters">
+        <AppIcon name="search" :size="15" />
+        <span class="sr-only">查询</span>
+      </el-button>
+      <el-button class="icon-btn" text title="重置" aria-label="重置" @click="resetFilters">
+        <AppIcon name="rotate" :size="15" />
+        <span class="sr-only">重置</span>
+      </el-button>
+      <span class="board-total">{{ boardTasks.length }}</span>
     </div>
 
     <template v-if="viewMode === 'board'">
       <StatePanel
         v-if="boardState === 'loading'"
         state="loading"
-        title="正在读取任务看板…"
+        title="正在摊开任务看板…"
         description="只加载未结束任务。"
       />
       <StatePanel
@@ -502,7 +520,9 @@ onMounted(() => {
       row-key="taskId"
       show-pagination
       aria-label="任务列表"
-      empty-text="没有匹配的任务。调整筛选或新建一个任务。"
+      empty-title="案头暂时没有任务"
+      empty-text="调整筛选条件，或先新建一条备课任务。"
+      empty-illustration="/illustrations/empty-tasks.jpg"
       @update:page="setPage"
       @update:page-size="setPageSize"
       @retry="load"
@@ -529,8 +549,14 @@ onMounted(() => {
           <el-select v-model="filters.status" class="filters__status" placeholder="全部状态" clearable aria-label="按状态筛选">
             <el-option v-for="option in statusOptions" :key="option.value" :label="option.label" :value="option.value" />
           </el-select>
-          <el-button @click="applyFilters">查询</el-button>
-          <el-button text @click="resetFilters">重置</el-button>
+          <el-button class="icon-btn" title="查询" aria-label="查询" @click="applyFilters">
+            <AppIcon name="search" :size="15" />
+            <span class="sr-only">查询</span>
+          </el-button>
+          <el-button class="icon-btn" text title="重置" aria-label="重置" @click="resetFilters">
+            <AppIcon name="rotate" :size="15" />
+            <span class="sr-only">重置</span>
+          </el-button>
         </div>
       </template>
 
@@ -557,37 +583,60 @@ onMounted(() => {
         <span :class="{ 'is-overdue': row.overdue }">{{ dueText(row) }}</span>
       </template>
       <template #cell-actions="{ row }">
-        <el-button
-          v-if="canDraftPlan(row, session.user?.id)"
-          link
-          type="primary"
-          :loading="draftingId === row.taskId"
-          :disabled="confirmingDraftId !== null || draftingId !== null || downloadingId === row.taskId"
-          @click="onDraft(row)"
-        >
-          生成草稿教案
-        </el-button>
-        <el-button
-          link
-          type="primary"
-          :loading="downloadingId === row.taskId"
-          :disabled="draftingId === row.taskId"
-          @click="download(row)"
-        >
-          下载任务包
-        </el-button>
-        <el-button v-if="row.discarded && row.canEdit" link type="primary" @click="onRestore(row)">
-          恢复
-        </el-button>
+        <span class="row-actions">
+          <el-button
+            v-if="canDraftPlan(row, session.user?.id)"
+            class="icon-action"
+            link
+            type="primary"
+            title="生成草稿教案"
+            aria-label="生成草稿教案"
+            :loading="draftingId === row.taskId"
+            :disabled="confirmingDraftId !== null || draftingId !== null || downloadingId === row.taskId"
+            @click="onDraft(row)"
+          >
+            <AppIcon v-if="draftingId !== row.taskId" name="file-plus" :size="16" />
+            <span class="sr-only">生成草稿教案</span>
+          </el-button>
+          <el-button
+            class="icon-action"
+            link
+            type="primary"
+            title="下载任务包"
+            aria-label="下载任务包"
+            :loading="downloadingId === row.taskId"
+            :disabled="draftingId === row.taskId"
+            @click="download(row)"
+          >
+            <AppIcon v-if="downloadingId !== row.taskId" name="download" :size="16" />
+            <span class="sr-only">下载任务包</span>
+          </el-button>
+          <el-button
+            v-if="row.discarded && row.canEdit"
+            class="icon-action"
+            link
+            type="primary"
+            title="恢复任务"
+            aria-label="恢复"
+            @click="onRestore(row)"
+          >
+            <AppIcon name="restore" :size="16" />
+            <span class="sr-only">恢复</span>
+          </el-button>
+        </span>
       </template>
 
       <template #empty>
-        <el-button type="primary" @click="openCreate">新建任务</el-button>
+        <el-button type="primary" @click="openCreate">
+          <AppIcon name="plus" :size="15" class="btn-icon" />
+          新建任务
+        </el-button>
       </template>
     </DataTable>
 
     <p class="footnote">
-      “生成草稿教案”只创建未审查的占位模板。请在插件端填写任务包，完成审查后上传含审查报告的契约包，通过后才可导出。
+      <AppIcon name="info" :size="13" />
+      <span>草稿为未审查占位模板；经插件端完善、审查并上传通过后方可导出。</span>
     </p>
 
     <el-dialog v-model="dialogVisible" title="新建任务" width="min(520px, 92vw)" destroy-on-close>
@@ -645,7 +694,7 @@ onMounted(() => {
         </el-form-item>
         <el-form-item label="状态">
           <div class="status-readonly">
-            <span>创建后为“待开始”；导入、审查、导出会自动推进，创建时不可手改。</span>
+            <span>默认“待开始”，后续自动推进。</span>
           </div>
         </el-form-item>
       </el-form>
@@ -669,37 +718,50 @@ onMounted(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--lpp-border);
+  border-radius: var(--lpp-radius-card);
+  background: var(--lpp-surface);
+  box-shadow: var(--lpp-shadow-paper);
 }
 
 .view-switch {
   display: inline-flex;
-  padding: 2px;
+  padding: 3px;
   border: 1px solid var(--lpp-border);
   border-radius: var(--lpp-radius-control);
-  background: var(--lpp-layer);
+  background: var(--lpp-surface-2);
 }
 
 .view-switch button {
-  height: 26px;
-  padding: 0 12px;
+  height: 28px;
+  padding: 0 14px;
   border: 0;
   border-radius: 4px;
   background: transparent;
   color: var(--lpp-text-muted);
   font-size: var(--lpp-font-xs);
+  font-weight: 500;
   cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.view-switch button:hover:not(.is-active) {
+  color: var(--lpp-text);
 }
 
 .view-switch button.is-active {
   background: var(--lpp-surface);
-  color: var(--lpp-text);
+  color: var(--lpp-primary);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(23, 35, 30, 0.08);
+  box-shadow: 0 1px 2px rgba(30, 42, 36, 0.08);
 }
 
 .view-hint {
   color: var(--lpp-text-muted);
+  font-family: var(--lpp-font-hand);
   font-size: var(--lpp-font-xs);
+  letter-spacing: 0.01em;
 }
 
 .board-filters {
@@ -707,6 +769,10 @@ onMounted(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--lpp-border);
+  border-radius: var(--lpp-radius-card);
+  background: var(--lpp-surface-2);
 }
 
 .filters {
@@ -717,11 +783,11 @@ onMounted(() => {
 }
 
 .filters__course {
-  width: 160px;
+  width: 168px;
 }
 
 .filters__week {
-  width: 108px;
+  width: 112px;
 }
 
 .filters__status {
@@ -730,9 +796,14 @@ onMounted(() => {
 
 .board-total {
   margin-left: auto;
+  padding: 2px 9px;
+  border: 1px solid var(--lpp-border);
+  border-radius: var(--lpp-radius-tag);
+  background: var(--lpp-surface);
   color: var(--lpp-text-muted);
   font-family: var(--lpp-font-numeric);
   font-size: var(--lpp-font-xs);
+  font-variant-numeric: tabular-nums;
 }
 
 .task-title {
@@ -746,39 +817,102 @@ onMounted(() => {
   overflow: hidden;
   color: var(--lpp-text);
   font-size: var(--lpp-font-sm);
-  font-weight: 500;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .task-title__overdue {
   flex: 0 0 auto;
-  padding: 0 5px;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--lpp-danger) 28%, var(--lpp-surface));
   border-radius: var(--lpp-radius-tag);
   background: var(--lpp-danger-soft);
   color: var(--lpp-danger);
-  font-size: 12px;
-  line-height: 1.6;
+  font-size: var(--lpp-font-xs);
+  font-weight: 500;
+  line-height: 1.35;
 }
 
 .task-discarded {
-  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border: 1px dashed var(--lpp-border-strong);
   border-radius: var(--lpp-radius-tag);
-  background: var(--lpp-layer);
+  background: var(--lpp-surface-2);
   color: var(--lpp-text-muted);
-  font-size: 12px;
-  line-height: 1.6;
+  font-size: var(--lpp-font-xs);
+  line-height: 1.35;
 }
 
 .is-overdue {
   color: var(--lpp-danger);
+  font-family: var(--lpp-font-numeric);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.btn-icon {
+  margin-right: 4px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.view-switch button.view-switch__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  padding: 0;
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.icon-action {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin: 0;
+  border-radius: var(--lpp-radius-control);
+}
+
+.icon-action:hover {
+  background: var(--lpp-primary-soft);
 }
 
 .footnote {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 2px 0;
   color: var(--lpp-text-muted);
-  font-size: 12px;
-  line-height: 1.6;
+  font-size: var(--lpp-font-xs);
+  line-height: 1.5;
+  opacity: 0.85;
 }
 
 .create-form {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const props = withDefaults(
   defineProps<{
@@ -7,9 +7,20 @@ const props = withDefaults(
     title?: string
     description?: string
     traceId?: string
+    /** 可选本地插图路径（如 /illustrations/empty-tasks.png）；加载失败自动回退内联 SVG */
+    illustration?: string
   }>(),
-  { title: '', description: '', traceId: '' },
+  { title: '', description: '', traceId: '', illustration: '' },
 )
+
+const imgFailed = ref(false)
+watch(
+  () => props.illustration,
+  () => {
+    imgFailed.value = false
+  },
+)
+const showIllustration = computed(() => Boolean(props.illustration) && !imgFailed.value)
 
 const resolvedTitle = computed(() => {
   if (props.title) return props.title
@@ -47,8 +58,16 @@ const resolvedDescription = computed(() => {
     </template>
 
     <template v-else>
-      <div class="state-illustration" aria-hidden="true">
-        <svg v-if="state === 'empty'" viewBox="0 0 160 120" fill="none">
+      <div class="state-illustration" :class="{ 'state-illustration--image': showIllustration }" aria-hidden="true">
+        <img
+          v-if="showIllustration"
+          :src="illustration"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          @error="imgFailed = true"
+        />
+        <svg v-else-if="state === 'empty'" viewBox="0 0 160 120" fill="none">
           <rect x="10" y="10" width="140" height="100" rx="6" fill="var(--lpp-surface)" stroke="var(--lpp-border)" />
           <path d="M38 34h54l16 16v38H38z" fill="var(--lpp-surface-2)" stroke="currentColor" stroke-width="1.4" />
           <path d="M92 34v16h16" stroke="currentColor" stroke-width="1.4" />
@@ -99,20 +118,30 @@ const resolvedDescription = computed(() => {
 .state-illustration {
   display: grid;
   place-items: center;
-  width: min(190px, 70%);
+  width: min(210px, 72%);
   aspect-ratio: 4 / 3;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
   border: 1px solid var(--lpp-border);
   border-radius: var(--lpp-radius-card);
   background: var(--lpp-surface-2);
   color: var(--lpp-text-muted);
   overflow: hidden;
+  box-shadow: var(--lpp-shadow-paper);
 }
 
+.state-illustration--image {
+  background: var(--lpp-canvas);
+}
+
+.state-illustration img,
 .state-illustration svg {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.state-illustration img {
+  object-fit: cover;
 }
 
 .state-panel--error .state-illustration {

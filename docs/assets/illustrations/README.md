@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|
 | A1 | `login-desk.webp` | 登录案头装裱画 | 4:5 | 槽位预留 | 登录页内联 SVG 教案本/朱笔/印章 |
 | A2 | `empty-plans.webp` | 教案库/概览空态 | 4:3 | 槽位预留 | `StatePanel` 纸色插画 |
-| A3 | `empty-tasks.webp` | 任务空态 | 4:3 | 槽位预留 | `StatePanel` 纸色插画 |
+| A3 | `empty-tasks.jpg` | 任务空态 | 4:3 | 已接入（`src/frontend/public/illustrations/empty-tasks.jpg`，懒加载） | `StatePanel` 纸色插画（`@error` 自动回退） |
 | A4 | `empty-reviews.webp` | 审查空态 | 4:3 | 槽位预留 | `StatePanel` 纸色插画 |
 | A5 | `empty-exports.webp` | 导出空态 | 4:3 | 槽位预留 | 文件袋空态纸卡 |
 | A6 | `error.webp` | 错误态 | 4:3 | 槽位预留 | `StatePanel` 裂纹/红章 |

@@ -9,6 +9,7 @@ import { getPlan, importPlan } from '@/api/plans'
 import MarkdownView from '@/components/MarkdownView.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PlanMargin from '@/components/PlanMargin.vue'
+import PlanPaperPreview from '@/components/PlanPaperPreview.vue'
 import StatePanel from '@/components/StatePanel.vue'
 import { useApiRequest } from '@/composables/useApiRequest'
 import { useSessionStore } from '@/stores/session'
@@ -21,17 +22,37 @@ const session = useSessionStore()
 const planId = Number(route.params.id)
 const canImport = computed(() => session.role === 'teacher' || session.role === 'lead')
 
+type ViewMode = 'paper' | 'markdown' | 'json'
+
 const detail = useApiRequest(() => getPlan(planId))
 const booting = ref(true)
-const sourceMode = ref(false)
+const viewMode = ref<ViewMode>('paper')
 const marginOpen = ref(false)
 const importing = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 
 const plan = computed(() => detail.data.value?.plan ?? null)
 const markdown = computed(() => (detail.data.value ? buildPlanMarkdown(detail.data.value) : ''))
+const jsonText = computed(() =>
+  JSON.stringify(detail.data.value?.currentVersion?.content ?? {}, null, 2),
+)
 const latestReview = computed(() => detail.data.value?.latestReview ?? null)
 const reportHash = computed(() => latestReview.value?.reportSha256 ?? '')
+
+const tocItems = [
+  { id: 'sec-meta', label: '基本信息' },
+  { id: 'sec-purpose', label: '一、教学目的' },
+  { id: 'sec-goals', label: '二、三维目标' },
+  { id: 'sec-flow', label: '三、八步流程' },
+  { id: 'step-introduction', label: '· 复习与导入', sub: true },
+  { id: 'step-learningGoals', label: '· 明确目标', sub: true },
+  { id: 'step-knowledgeLearning', label: '· 知识学习', sub: true },
+  { id: 'step-taskImplementation', label: '· 任务实施', sub: true },
+  { id: 'step-assessment', label: '· 课程考核', sub: true },
+  { id: 'step-summary', label: '· 课堂小结', sub: true },
+  { id: 'step-homework', label: '· 布置作业', sub: true },
+  { id: 'sec-reflection', label: '四、教学反思' },
+]
 
 function handleError(caught: unknown, fallback: string): RequestError {
   const requestError = caught instanceof RequestError ? caught : toApiError(caught)
@@ -56,6 +77,34 @@ async function load(): Promise<void> {
 
 function openDetail(): void {
   void router.push(`/plans/${planId}`)
+}
+
+function openStudio(): void {
+  void router.push(`/studio?planId=${planId}`)
+}
+
+function jumpTo(id: string): void {
+  viewMode.value = 'paper'
+  requestAnimationFrame(() => {
+    const el = document.getElementById(id)
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  })
+}
+
+function printPaper(): void {
+  viewMode.value = 'paper'
+  requestAnimationFrame(() => {
+    window.print()
+  })
+}
+
+async function copyJson(): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(jsonText.value)
+    sealSuccess('JSON 已复制到剪贴板')
+  } catch {
+    ElMessage.warning('无法自动复制，请切换至 JSON 视图手动复制')
+  }
 }
 
 function downloadMarkdown(): void {
@@ -85,7 +134,6 @@ async function onVersionFile(event: Event): Promise<void> {
     const result = await importPlan(file)
     if (result.planId === planId) await load()
     else await router.push(`/plans/${result.planId}/content`)
-    // 先导航后提示：路由切换会清掉上一页的 toast
     sealSuccess(
       result.duplicate
         ? `契约包已存在，当前为第 ${result.versionNo} 版`
@@ -111,16 +159,17 @@ onMounted(() => {
 <template>
   <div class="plan-content-page page">
     <PageHeader
-      title="教案正文"
+      class="no-print"
+      title="教案预览"
       :description="
         plan
           ? `${plan.contentTitle} · ${plan.course} · 第 ${plan.week} 周第 ${plan.session} 次课`
-          : 'Markdown 渲染的教案正文'
+          : '校标纸面 / Markdown / JSON 多视图预览'
       "
     >
       <template #meta>
         <p v-if="plan" class="muted">
-          v{{ plan.versionNo }} · Markdown · 只读
+          v{{ plan.versionNo }} · 校标仿真预览 · 只读
         </p>
       </template>
       <template #actions>
@@ -133,10 +182,19 @@ onMounted(() => {
           @change="onVersionFile"
         />
         <el-button @click="openDetail">返回详情</el-button>
-        <el-button @click="sourceMode = !sourceMode">{{ sourceMode ? '预览' : '源码' }}</el-button>
-        <el-button :disabled="!markdown" @click="downloadMarkdown">下载 Markdown</el-button>
+        <el-button v-if="plan && canImport" type="primary" @click="openStudio">
+          编辑新版本
+        </el-button>
+        <el-radio-group v-model="viewMode" size="default" aria-label="预览视图">
+          <el-radio-button value="paper">校标纸面</el-radio-button>
+          <el-radio-button value="markdown">Markdown</el-radio-button>
+          <el-radio-button value="json">JSON</el-radio-button>
+        </el-radio-group>
+        <el-button @click="printPaper">打印 / PDF</el-button>
+        <el-button :disabled="!markdown" @click="downloadMarkdown">下载 .md</el-button>
+        <el-button v-if="viewMode === 'json'" @click="copyJson">复制 JSON</el-button>
         <el-button v-if="plan && canImport" :loading="importing" @click="openVersionPicker">
-          上传新版本
+          上传包
         </el-button>
       </template>
     </PageHeader>
@@ -145,7 +203,7 @@ onMounted(() => {
       v-if="booting"
       state="loading"
       title="正在读取教案正文…"
-      description="正文、目标与八步流程会从当前版本生成 Markdown。"
+      description="正在构建校标纸面、时长分布与 Markdown 视图。"
     />
 
     <StatePanel
@@ -161,19 +219,34 @@ onMounted(() => {
       </template>
     </StatePanel>
 
-    <template v-else-if="plan">
+    <template v-else-if="plan && detail.data.value">
       <div class="proof-layout">
-        <article class="proof-sheet" aria-label="教案正文">
-          <span class="proof-binding" aria-hidden="true" />
-          <p class="proof-kicker">第 {{ plan.versionNo }} 稿 · 只读校样</p>
-          <p class="notice">
-            平台只读；修订在插件端完成后上传新版本，不会覆盖旧版本。
-          </p>
-          <MarkdownView v-if="!sourceMode" :markdown="markdown" />
-          <pre v-else class="source-card" aria-label="Markdown 源码"><code>{{ markdown }}</code></pre>
-        </article>
+        <main class="proof-main">
+          <PlanPaperPreview v-if="viewMode === 'paper'" :detail="detail.data.value" />
+          <article v-else-if="viewMode === 'markdown'" class="proof-sheet" aria-label="Markdown 校样">
+            <MarkdownView :markdown="markdown" />
+          </article>
+          <article v-else class="proof-sheet" aria-label="JSON 源码">
+            <pre class="source-card"><code>{{ jsonText }}</code></pre>
+          </article>
+        </main>
 
-        <aside class="proof-margin" aria-label="版本、审查与证据">
+        <aside class="proof-margin no-print" aria-label="目录、审查与证据">
+          <section v-if="viewMode === 'paper'" class="toc-card">
+            <h3 class="toc-title">文档大纲</h3>
+            <ul class="toc-list">
+              <li v-for="item in tocItems" :key="item.id">
+                <button
+                  type="button"
+                  class="toc-link"
+                  :class="{ 'is-sub': item.sub }"
+                  @click="jumpTo(item.id)"
+                >
+                  {{ item.label }}
+                </button>
+              </li>
+            </ul>
+          </section>
           <PlanMargin
             :plan="plan"
             :latest-review="latestReview"
@@ -183,7 +256,7 @@ onMounted(() => {
         </aside>
       </div>
 
-      <el-button class="margin-toggle" type="primary" plain @click="marginOpen = true">
+      <el-button class="margin-toggle no-print" type="primary" plain @click="marginOpen = true">
         审查与证据
       </el-button>
 
@@ -212,222 +285,117 @@ onMounted(() => {
 
 .proof-layout {
   display: grid;
-  grid-template-columns: minmax(0, 68ch) 280px;
-  gap: 28px;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 24px;
   align-items: start;
 }
 
-.proof-sheet {
-  position: relative;
+.proof-main {
   min-width: 0;
-  padding: 26px 32px 34px 44px;
+}
+
+.proof-sheet {
+  min-width: 0;
+  padding: 26px 32px 34px;
   border: 1px solid var(--lpp-border);
   border-radius: var(--lpp-radius-card);
   background: var(--lpp-surface);
   box-shadow: var(--lpp-shadow-paper);
 }
 
-.proof-binding {
-  position: absolute;
-  top: 26px;
-  bottom: 26px;
-  left: 13px;
-  width: 14px;
-  background-image: radial-gradient(circle, var(--lpp-border-strong) 2px, transparent 2.5px);
-  background-size: 14px 34px;
-  opacity: 0.7;
-}
-
-.proof-sheet::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 31px;
-  width: 1px;
-  background: var(--lpp-accent-soft);
-}
-
-.proof-kicker {
-  margin-bottom: 8px;
-  color: var(--lpp-accent-ink);
-  font-family: var(--lpp-font-hand);
-  font-size: var(--lpp-font-xs);
-  letter-spacing: 0.08em;
-}
-
-.proof-sheet :deep(.markdown-body) {
-  max-width: 68ch;
-  font-size: var(--lpp-font-base);
-  line-height: 1.75;
-}
-
-.proof-sheet :deep(.markdown-body h1) {
-  font-family: var(--lpp-font-display);
-  font-size: var(--lpp-font-xl);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-.proof-sheet :deep(.markdown-body h2) {
-  font-family: var(--lpp-font-display);
-  font-size: var(--lpp-font-md);
-}
-
-.proof-sheet :deep(.markdown-body table) {
-  font-size: var(--lpp-font-sm);
-  line-height: var(--lpp-line-table);
-}
-
-.notice {
-  margin-bottom: 18px;
-  padding: 8px 10px;
-  border-left: 2px solid var(--lpp-accent);
-  background: var(--lpp-layer);
-  color: var(--lpp-text-muted);
-  font-size: var(--lpp-font-xs);
+.source-card {
+  margin: 0;
+  padding: 16px;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 12.5px;
   line-height: 1.6;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .proof-margin {
   position: sticky;
-  top: 80px;
-  display: grid;
-  gap: 16px;
-}
-
-.margin-block {
-  padding: 14px 14px 12px;
-  border: 1px solid var(--lpp-border);
-  border-radius: var(--lpp-radius-card);
-  background: var(--lpp-surface-2);
-}
-
-.margin-block h2 {
-  margin-bottom: 8px;
-  color: var(--lpp-text-muted);
-  font-family: var(--lpp-font-family);
-  font-size: var(--lpp-font-xs);
-  font-weight: 500;
-  letter-spacing: 0.04em;
-}
-
-.margin-block dl {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-}
-
-.margin-block dl div {
+  top: 20px;
   display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: var(--lpp-font-xs);
+  flex-direction: column;
+  gap: 14px;
 }
 
-.margin-block dt {
-  color: var(--lpp-text-muted);
-}
-
-.margin-block dd {
-  margin: 0;
-  color: var(--lpp-text);
-  text-align: right;
-}
-
-.margin-note {
-  margin: 6px 0 8px;
-  color: var(--lpp-text-muted);
-  font-size: var(--lpp-font-xs);
-  line-height: 1.55;
-}
-
-.source-card {
-  margin: 0;
-  padding: 18px;
+.toc-card {
+  padding: 14px 16px;
   border: 1px solid var(--lpp-border);
   border-radius: var(--lpp-radius-card);
-  background: var(--lpp-layer);
-  color: var(--lpp-text);
-  font-family: var(--lpp-font-numeric);
+  background: var(--lpp-surface);
+}
+
+.toc-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lpp-ink);
+}
+
+.toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toc-link {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  color: var(--lpp-ink-2);
+  cursor: pointer;
+}
+
+.toc-link:hover {
+  background: var(--lpp-accent-soft);
+  color: var(--lpp-accent);
+}
+
+.toc-link.is-sub {
+  padding-left: 16px;
   font-size: 12px;
-  line-height: 1.65;
-  overflow: auto;
-  white-space: pre-wrap;
+  color: var(--lpp-muted);
 }
 
 .margin-toggle {
   display: none;
-  justify-self: start;
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 20;
 }
 
-.margin-drawer {
-  display: grid;
-  gap: 16px;
-}
-
-@media (max-width: 980px) {
+@media (max-width: 1080px) {
   .proof-layout {
     grid-template-columns: minmax(0, 1fr);
   }
-
   .proof-margin {
     display: none;
   }
-
   .margin-toggle {
     display: inline-flex;
-    justify-self: start;
-  }
-}
-
-@media (max-width: 767px) {
-  .proof-sheet {
-    padding: 20px 18px 24px 36px;
-  }
-
-  .proof-binding {
-    left: 10px;
-  }
-
-  .proof-sheet::before {
-    left: 26px;
   }
 }
 
 @media print {
-  .proof-margin,
-  .margin-toggle,
-  .notice,
-  .hidden-file {
+  .no-print {
     display: none !important;
   }
-
   .proof-layout {
     display: block;
-  }
-
-  .proof-sheet {
-    padding: 0;
-    border: 0;
-    box-shadow: none;
-  }
-
-  .proof-binding,
-  .proof-sheet::before {
-    display: none;
-  }
-
-  .proof-sheet :deep(.markdown-body h2) {
-    break-after: avoid;
-  }
-
-  .proof-sheet :deep(.markdown-body table) {
-    break-inside: auto;
-  }
-
-  .proof-sheet :deep(.markdown-body tr) {
-    break-inside: avoid;
   }
 }
 </style>

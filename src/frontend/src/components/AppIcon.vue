@@ -21,6 +21,15 @@ type IconName =
   | 'layers'
   | 'login'
   | 'logout'
+  | 'board'
+  | 'list'
+  | 'plus'
+  | 'download'
+  | 'file-plus'
+  | 'restore'
+  | 'grip'
+  | 'more'
+  | 'info'
 
 interface IconDef {
   paths?: string[]
@@ -90,6 +99,53 @@ const ICONS: Record<IconName, IconDef> = {
   },
   logout: {
     paths: ['M10 3H5v18h5', 'M14 8l4 4-4 4', 'M18 12H7'],
+  },
+  board: {
+    paths: ['M3 4h4v16H3z', 'M10 4h4v11h-4z', 'M17 4h4v14h-4z'],
+  },
+  list: {
+    paths: ['M9 6h11', 'M9 12h11', 'M9 18h11'],
+    circles: [
+      { cx: 5, cy: 6, r: 0.9 },
+      { cx: 5, cy: 12, r: 0.9 },
+      { cx: 5, cy: 18, r: 0.9 },
+    ],
+  },
+  plus: {
+    paths: ['M12 5v14', 'M5 12h14'],
+  },
+  download: {
+    paths: ['M12 4v11', 'M7.5 10.5L12 15l4.5-4.5', 'M5 20h14'],
+  },
+  'file-plus': {
+    paths: ['M6 3h9l3 3v15H6z', 'M15 3v4h4', 'M12 11v6', 'M9 14h6'],
+  },
+  restore: {
+    paths: ['M4 11a8 8 0 102.4-5.7', 'M4 4v7h7'],
+  },
+  grip: {
+    circles: [
+      { cx: 9, cy: 6, r: 1 },
+      { cx: 15, cy: 6, r: 1 },
+      { cx: 9, cy: 12, r: 1 },
+      { cx: 15, cy: 12, r: 1 },
+      { cx: 9, cy: 18, r: 1 },
+      { cx: 15, cy: 18, r: 1 },
+    ],
+  },
+  more: {
+    circles: [
+      { cx: 6, cy: 12, r: 1.2 },
+      { cx: 12, cy: 12, r: 1.2 },
+      { cx: 18, cy: 12, r: 1.2 },
+    ],
+  },
+  info: {
+    paths: ['M12 11v5'],
+    circles: [
+      { cx: 12, cy: 12, r: 8.5 },
+      { cx: 12, cy: 8, r: 0.8 },
+    ],
   },
 }
 

@@ -20,6 +20,7 @@ const props = withDefaults(
     ariaLabel?: string
     emptyText?: string
     emptyTitle?: string
+    emptyIllustration?: string
   }>(),
   {
     rowKey: 'id',
@@ -34,6 +35,7 @@ const props = withDefaults(
     ariaLabel: '数据表格',
     emptyText: '调整筛选条件，或先创建一条记录。',
     emptyTitle: '没有符合条件的记录',
+    emptyIllustration: '',
   },
 )
 
@@ -122,7 +124,7 @@ function onRowClick(row: any): void {
         </template>
       </StatePanel>
 
-      <StatePanel v-else state="empty" :title="emptyTitle" :description="emptyText">
+      <StatePanel v-else state="empty" :title="emptyTitle" :description="emptyText" :illustration="emptyIllustration">
         <template #action><slot name="empty" /></template>
       </StatePanel>
     </div>
@@ -253,16 +255,34 @@ function onRowClick(row: any): void {
 .data-table__footer {
   display: flex;
   justify-content: flex-end;
-  padding: 8px 12px;
+  padding: 10px 14px;
   border-top: 1px solid var(--lpp-border);
-  background: var(--lpp-surface);
+  background: var(--lpp-layer);
 }
 
 .data-table__footer :deep(.el-pagination) {
   font-size: var(--lpp-font-xs);
+  font-family: var(--lpp-font-numeric);
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table__footer :deep(.el-pagination.is-background .btn-prev),
+.data-table__footer :deep(.el-pagination.is-background .btn-next),
+.data-table__footer :deep(.el-pagination.is-background .el-pager li) {
+  border: 1px solid var(--lpp-border);
+  border-radius: var(--lpp-radius-control);
+  background: var(--lpp-surface);
+  color: var(--lpp-text-muted);
+}
+
+.data-table__footer :deep(.el-pagination.is-background .el-pager li:hover) {
+  border-color: var(--lpp-border-strong);
+  background: var(--lpp-row-hover);
+  color: var(--lpp-text);
 }
 
 .data-table__footer :deep(.el-pagination.is-background .el-pager li.is-active) {
+  border-color: var(--lpp-primary);
   background: var(--lpp-primary);
   color: var(--lpp-surface);
 }
