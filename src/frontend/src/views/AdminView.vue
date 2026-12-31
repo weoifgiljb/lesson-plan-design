@@ -9,6 +9,7 @@ import { exportAuditCsv, listAudit, type AuditQuery } from '@/api/audit'
 import { listDeletionRequests, resolveDeletionRequest, type DeletionRequest } from '@/api/deletions'
 import { getOpsMetrics } from '@/api/metrics'
 import type { AuditItem, Role, UserItem } from '@/api/models'
+import AppIcon from '@/components/AppIcon.vue'
 import PaginationBar from '@/components/PaginationBar.vue'
 import { useApiRequest } from '@/composables/useApiRequest'
 import { useMeta } from '@/composables/useMeta'
@@ -148,9 +149,13 @@ const roleLabel = computed(
 <template>
   <section class="admin">
     <header class="head">
-      <div>
+      <div class="head__title">
         <h1>管理</h1>
-        <p class="lead">账号与审计：新建账号须先改密；审计只追加，不提供修改与删除。</p>
+        <el-tooltip content="账号与审计：新建账号须先改密；审计只追加，不提供修改与删除。" placement="top" :show-after="120">
+          <button type="button" class="tip-icon" aria-label="管理说明">
+            <AppIcon name="info" :size="14" />
+          </button>
+        </el-tooltip>
       </div>
       <el-button v-if="tab === 'users'" type="primary" @click="createOpen = true">新建账号</el-button>
       <el-button v-else @click="downloadAudit">导出审计 CSV</el-button>

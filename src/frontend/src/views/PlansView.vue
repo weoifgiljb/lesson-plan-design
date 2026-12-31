@@ -170,16 +170,9 @@ onMounted(async () => {
 
 <template>
   <div class="plans page">
-    <PageHeader title="教案库" description="按课程与周次检索。">
+    <PageHeader title="教案库" description="按课程与周次检索；同课题再次导入会生成新版本，不覆盖旧稿。">
       <template #meta>
-        <div class="meta-line">
-          <span class="muted">教师 / 教研组长 / 管理员</span>
-          <el-tooltip content="同课题再次导入会生成新版本，不覆盖旧稿。" placement="top" :show-after="120">
-            <button type="button" class="tip-icon" aria-label="版本说明">
-              <AppIcon name="info" :size="14" />
-            </button>
-          </el-tooltip>
-        </div>
+        <span class="muted meta-line">教师 / 教研组长 / 管理员</span>
       </template>
       <template #actions>
         <input

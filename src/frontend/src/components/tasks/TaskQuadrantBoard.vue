@@ -262,8 +262,9 @@ function discard(task: TaskItem): void {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1px;
-  min-height: 440px;
-  max-height: 600px;
+  min-height: 360px;
+  height: auto;
+  max-height: none;
   margin: 4px 0 18px;
   overflow: hidden;
   border: 1px solid var(--lpp-border);
@@ -623,7 +624,7 @@ function discard(task: TaskItem): void {
 @media (max-width: 1180px) {
   .quadrant-sheet {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    height: 520px;
+    height: auto;
   }
 
   .quadrant-board--compact .quadrant-sheet {
