@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
+import PaginationBar from './PaginationBar.vue'
 import StatePanel from './StatePanel.vue'
 import type { TableColumn } from './table-types'
 
@@ -130,15 +131,12 @@ function onRowClick(row: any): void {
     </div>
 
     <footer v-if="showPagination && visibleState === 'ready'" class="data-table__footer">
-      <el-pagination
-        background
-        layout="prev, pager, next, sizes, total"
-        :current-page="page"
+      <PaginationBar
+        :page="page"
         :page-size="pageSize"
-        :page-sizes="[10, 20, 50]"
         :total="total"
-        @current-change="onPage"
-        @size-change="onSize"
+        @update:page="onPage"
+        @update:page-size="onSize"
       />
     </footer>
   </section>
@@ -253,48 +251,14 @@ function onRowClick(row: any): void {
 }
 
 .data-table__footer {
-  display: flex;
-  justify-content: flex-end;
   padding: 10px 14px;
   border-top: 1px solid var(--lpp-border);
   background: var(--lpp-layer);
 }
 
-.data-table__footer :deep(.el-pagination) {
-  font-size: var(--lpp-font-xs);
-  font-family: var(--lpp-font-numeric);
-  font-variant-numeric: tabular-nums;
-}
-
-.data-table__footer :deep(.el-pagination.is-background .btn-prev),
-.data-table__footer :deep(.el-pagination.is-background .btn-next),
-.data-table__footer :deep(.el-pagination.is-background .el-pager li) {
-  border: 1px solid var(--lpp-border);
-  border-radius: var(--lpp-radius-control);
-  background: var(--lpp-surface);
-  color: var(--lpp-text-muted);
-}
-
-.data-table__footer :deep(.el-pagination.is-background .el-pager li:hover) {
-  border-color: var(--lpp-border-strong);
-  background: var(--lpp-row-hover);
-  color: var(--lpp-text);
-}
-
-.data-table__footer :deep(.el-pagination.is-background .el-pager li.is-active) {
-  border-color: var(--lpp-primary);
-  background: var(--lpp-primary);
-  color: var(--lpp-surface);
-}
-
 @media (max-width: 767px) {
   .data-table__hint {
     display: block;
-  }
-
-  .data-table__footer {
-    justify-content: flex-start;
-    overflow-x: auto;
   }
 }
 </style>
