@@ -55,11 +55,11 @@ def status() -> dict[str, Any]:
 
 
 def _timeout_seconds() -> float:
-    raw = os.getenv("LPP_LLM_TIMEOUT", "60").strip()
+    raw = os.getenv("LPP_LLM_TIMEOUT", "120").strip()
     try:
         value = float(raw)
     except ValueError:
-        return 60.0
+        return 120.0
     return max(5.0, min(value, 180.0))
 
 

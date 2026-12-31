@@ -18,6 +18,7 @@ import { RequestError, toApiError } from '@/api/client-error'
 import type { SampleItem } from '@/api/models'
 import { getPlan } from '@/api/plans'
 import { listSamples } from '@/api/samples'
+import AppIcon from '@/components/AppIcon.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { useSessionStore } from '@/stores/session'
 
@@ -530,19 +531,27 @@ onMounted(async () => {
   <div class="studio-page page">
     <PageHeader
       title="教案生成工作台"
-      description="支持样例一键套用、AI 智能起草（OpenAI 兼容，自动降级）、分区编辑、实时校标校验与五维评分"
+      description="支持样例套用、AI 起草（OpenAI 兼容，自动降级）、分区编辑、实时校标校验与五维评分"
     >
+      <template #back>
+        <button type="button" class="back-link" @click="router.push('/plans')">
+          <AppIcon name="arrow-left" :size="14" />
+          <span>教案库</span>
+        </button>
+      </template>
       <template #meta>
-        <p class="muted">
-          {{ targetPlanId ? `修订教案 #${targetPlanId}（保存将生成新版本，不覆盖历史稿）` : '新建校标教案' }}
-          · AI 状态：{{ hasLlmReady ? '已就绪' : '未配置（可点击 AI 设置或自动降级）' }}
-        </p>
+        <div class="studio-meta">
+          <span class="studio-chip">{{ targetPlanId ? `修订 #${targetPlanId}` : '新建教案' }}</span>
+          <span class="studio-chip" :class="{ 'is-ready': hasLlmReady }">
+            <i class="studio-dot" aria-hidden="true" />
+            AI {{ hasLlmReady ? '已就绪' : '未配置' }}
+          </span>
+        </div>
       </template>
       <template #actions>
-        <el-button @click="router.push('/plans')">返回教案库</el-button>
         <el-button @click="aiConfigOpen = true">AI 设置</el-button>
-        <el-button :loading="validating" @click="runValidate">校验与评分</el-button>
-        <el-button type="primary" :loading="saving" @click="saveVersion">保存为新版本</el-button>
+        <el-button :loading="validating" @click="runValidate">校验</el-button>
+        <el-button type="primary" :loading="saving" @click="saveVersion">保存新版本</el-button>
       </template>
     </PageHeader>
 
@@ -551,7 +560,7 @@ onMounted(async () => {
       <div class="qs-left">
         <el-select
           v-model="selectedSampleId"
-          placeholder="选择金标准样例套用…"
+          placeholder="选择样例套用…"
           clearable
           filterable
           class="qs-sample-select"
@@ -563,12 +572,14 @@ onMounted(async () => {
             :value="item.sampleId"
           />
         </el-select>
-        <el-button :loading="generating" @click="applySample">套用样例</el-button>
-        <el-button :loading="generating" @click="resetSkeleton">空白骨架</el-button>
+        <el-button :loading="generating" @click="applySample">套用</el-button>
+        <el-button text :loading="generating" @click="resetSkeleton">空白</el-button>
       </div>
+      <div class="qs-divider" aria-hidden="true" />
       <div class="qs-right">
-        <el-button type="success" :loading="generating" @click="aiDialogOpen = true">
-          AI 智能起草
+        <el-button type="primary" :loading="generating" @click="aiDialogOpen = true">
+          <AppIcon name="design" :size="14" class="btn-icon" />
+          AI 起草
         </el-button>
       </div>
     </section>
@@ -632,23 +643,23 @@ onMounted(async () => {
               </el-form-item>
             </div>
             <el-form-item label="内容补充">
-              <el-input v-model="form.contentDetail" type="textarea" :rows="2" placeholder="可选补充说明" />
+              <el-input v-model="form.contentDetail" type="textarea" :autosize="{ minRows: 2, maxRows: 12 }" placeholder="可选补充说明" />
             </el-form-item>
           </el-tab-pane>
 
           <el-tab-pane label="2. 目的与三维目标" name="goals">
             <div class="stack-form">
               <el-form-item label="教学目的">
-                <el-input v-model="form.teachingPurpose" type="textarea" :rows="3" />
+                <el-input v-model="form.teachingPurpose" type="textarea" :autosize="{ minRows: 3, maxRows: 16 }" />
               </el-form-item>
               <el-form-item label="知识目标（可测）">
-                <el-input v-model="form.knowledgeGoals" type="textarea" :rows="3" />
+                <el-input v-model="form.knowledgeGoals" type="textarea" :autosize="{ minRows: 3, maxRows: 16 }" />
               </el-form-item>
               <el-form-item label="能力目标（可操作）">
-                <el-input v-model="form.abilityGoals" type="textarea" :rows="3" />
+                <el-input v-model="form.abilityGoals" type="textarea" :autosize="{ minRows: 3, maxRows: 16 }" />
               </el-form-item>
               <el-form-item label="素质目标（可观察）">
-                <el-input v-model="form.qualityGoals" type="textarea" :rows="3" />
+                <el-input v-model="form.qualityGoals" type="textarea" :autosize="{ minRows: 3, maxRows: 16 }" />
               </el-form-item>
             </div>
           </el-tab-pane>
@@ -656,13 +667,13 @@ onMounted(async () => {
           <el-tab-pane label="3. 重难点 / 方法 / 资源" name="resources">
             <div class="stack-form">
               <el-form-item label="教学重点与难点">
-                <el-input v-model="form.keyPoints" type="textarea" :rows="4" />
+                <el-input v-model="form.keyPoints" type="textarea" :autosize="{ minRows: 3, maxRows: 16 }" />
               </el-form-item>
               <el-form-item label="教学方法">
-                <el-input v-model="form.teachingMethods" type="textarea" :rows="3" />
+                <el-input v-model="form.teachingMethods" type="textarea" :autosize="{ minRows: 3, maxRows: 16 }" />
               </el-form-item>
               <el-form-item label="教学资源">
-                <el-input v-model="form.teachingResources" type="textarea" :rows="3" />
+                <el-input v-model="form.teachingResources" type="textarea" :autosize="{ minRows: 3, maxRows: 16 }" />
               </el-form-item>
             </div>
           </el-tab-pane>
@@ -692,20 +703,20 @@ onMounted(async () => {
                 <el-input
                   v-model="steps[def.key].mainContent"
                   type="textarea"
-                  :rows="2"
+                  :autosize="{ minRows: 2, maxRows: 12 }"
                   :placeholder="def.placeholder"
                 />
                 <div v-if="def.key !== 'reflection'" class="step-sub-grid">
                   <el-input
                     v-model="steps[def.key].teacherActivity"
                     type="textarea"
-                    :rows="2"
+                    :autosize="{ minRows: 2, maxRows: 10 }"
                     placeholder="教师活动"
                   />
                   <el-input
                     v-model="steps[def.key].studentActivity"
                     type="textarea"
-                    :rows="2"
+                    :autosize="{ minRows: 2, maxRows: 10 }"
                     placeholder="学生活动"
                   />
                 </div>
@@ -857,28 +868,92 @@ onMounted(async () => {
   gap: 16px;
 }
 
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px 2px 2px;
+  border: 0;
+  border-radius: var(--lpp-radius-tag);
+  background: transparent;
+  color: var(--lpp-text-muted);
+  font-size: var(--lpp-font-xs);
+  cursor: pointer;
+}
+
+.back-link:hover {
+  background: var(--lpp-nav-hover);
+  color: var(--lpp-primary);
+}
+
+.studio-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.studio-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border: 1px solid var(--lpp-border);
+  border-radius: var(--lpp-radius-tag);
+  background: var(--lpp-surface-2);
+  color: var(--lpp-text-muted);
+  font-size: var(--lpp-font-xs);
+}
+
+.studio-chip.is-ready {
+  border-color: color-mix(in srgb, var(--lpp-success) 24%, var(--lpp-surface));
+  background: var(--lpp-success-soft);
+  color: var(--lpp-success);
+}
+
+.studio-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .quickstart-bar {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: nowrap;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: 8px;
+  padding: 8px 12px;
   border: 1px solid var(--lpp-border);
   border-radius: var(--lpp-radius-card);
   background: var(--lpp-surface);
+  box-shadow: var(--lpp-shadow-paper);
 }
 
 .qs-left {
   display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
+  flex-wrap: nowrap;
+  gap: 8px;
 }
 
 .qs-sample-select {
-  width: 320px;
-  max-width: 72vw;
+  flex: 1 1 140px;
+  min-width: 0;
+  max-width: 320px;
+}
+
+.qs-divider {
+  flex: 0 0 auto;
+  width: 1px;
+  height: 20px;
+  background: var(--lpp-border);
+}
+
+.qs-right {
+  flex: 0 0 auto;
 }
 
 .studio-layout {
@@ -904,7 +979,23 @@ onMounted(async () => {
 .stack-form {
   display: flex;
   flex-direction: column;
+  gap: 8px;
+}
+
+.stack-form :deep(.el-form-item) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   gap: 4px;
+  margin-bottom: 6px;
+}
+
+.stack-form :deep(.el-form-item__label) {
+  justify-content: flex-start;
+  width: auto;
+  height: auto;
+  padding: 0;
+  line-height: 1.4;
 }
 
 .minutes-summary {
