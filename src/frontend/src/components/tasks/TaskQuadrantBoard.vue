@@ -371,8 +371,9 @@ function discard(task: TaskItem): void {
 
 .quadrant-board--compact .quadrant-sheet {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  min-height: 360px;
-  max-height: 440px;
+  min-height: 0;
+  max-height: none;
+  height: auto;
 }
 
 .quadrant-board--compact .quadrant__head {
@@ -389,8 +390,8 @@ function discard(task: TaskItem): void {
 
 .quadrant-board--compact .quadrant__list {
   min-height: 96px;
-  max-height: 220px;
-  padding: 8px 9px 10px;
+  max-height: none;
+  padding: 10px 10px 12px;
 }
 
 .quadrant-board--compact .quadrant__list.is-empty {
@@ -448,7 +449,8 @@ function discard(task: TaskItem): void {
   box-shadow: 0 4px 12px -6px rgba(30, 42, 36, 0.16);
 }
 
-.task-card--overdue {
+.task-card--overdue,
+.task-card--overdue:hover {
   border-left-color: var(--lpp-danger);
   background: color-mix(in srgb, var(--lpp-accent-soft) 28%, var(--lpp-surface));
 }
@@ -625,7 +627,7 @@ function discard(task: TaskItem): void {
   }
 
   .quadrant-board--compact .quadrant-sheet {
-    height: 420px;
+    height: auto;
   }
 }
 

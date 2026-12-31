@@ -11,6 +11,7 @@ import {
   type StatsQuery,
 } from '@/api/stats'
 import type { Metric, StatRecord } from '@/api/models'
+import AppIcon from '@/components/AppIcon.vue'
 import ChartCard from '@/components/ChartCard.vue'
 import DataTable from '@/components/DataTable.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -445,9 +446,13 @@ const columns: TableColumn[] = [
         />
         <div class="stats-charts__grid">
           <article class="chart-panel chart-panel--achievement" aria-labelledby="chart-achievement-title">
-            <header class="chart-panel__head">
+            <header class="chart-panel__head chart-panel__head--inline">
               <h3 id="chart-achievement-title">指标达成度</h3>
-              <p>四项比率指标；纵轴第二行是分子/分母，点条形查看口径。</p>
+              <el-tooltip content="四项比率指标；纵轴第二行是分子/分母，点条形查看口径。" placement="top" :show-after="120">
+                <button type="button" class="tip-icon" aria-label="指标达成度说明">
+                  <AppIcon name="info" :size="14" />
+                </button>
+              </el-tooltip>
             </header>
             <ChartCard
               label="四项比率指标达成度，可点击条形查看口径"
@@ -829,6 +834,34 @@ const columns: TableColumn[] = [
 
 .chart-panel--sample {
   grid-column: 1 / -1;
+}
+
+.chart-panel__head--inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tip-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--lpp-text-muted);
+  opacity: 0.72;
+  cursor: help;
+  transition: color 140ms ease, background-color 140ms ease, opacity 140ms ease;
+}
+
+.tip-icon:hover,
+.tip-icon:focus-visible {
+  background: var(--lpp-nav-hover);
+  color: var(--lpp-primary);
+  opacity: 1;
 }
 
 .chart-panel__head h3 {

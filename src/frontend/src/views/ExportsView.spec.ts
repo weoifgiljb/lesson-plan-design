@@ -295,7 +295,7 @@ describe('ExportsView', () => {
     const { wrapper } = await mountAt('/exports', many)
 
     expect(wrapper.findAll('.candidate')).toHaveLength(50)
-    expect(wrapper.text()).toContain('更早的版本请用下方高级入口手填版本 ID')
+    expect(wrapper.text()).toContain('更早版本请在下方手填 ID')
     wrapper.unmount()
   })
 
@@ -321,7 +321,7 @@ describe('ExportsView', () => {
     const { wrapper } = await mountAt('/exports?planVersionId=33')
 
     expect(versionInput(wrapper).value).toBe('33')
-    expect(wrapper.text()).toContain('已从审查中心带入教案版本 ID 33')
+    expect(wrapper.text()).toContain('已带入版本 #33')
     expect(createExports).not.toHaveBeenCalled()
     wrapper.unmount()
   })

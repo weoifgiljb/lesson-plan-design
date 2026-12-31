@@ -9,6 +9,7 @@ import type { DiffResult, PlanVersion } from '@/api/models'
 import { deletePlan, diffPlan, downloadPlanDiff, getPlan, importPlan, listPlanVersions } from '@/api/plans'
 import { requestDeletion } from '@/api/deletions'
 import { getReview, listReviews } from '@/api/reviews'
+import AppIcon from '@/components/AppIcon.vue'
 import DataTable from '@/components/DataTable.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import SectionHeader from '@/components/SectionHeader.vue'
@@ -224,6 +225,14 @@ async function onVersionFile(event: Event): Promise<void> {
   }
 }
 
+function onHeaderCommand(command: string): void {
+  if (command === 'request-delete') {
+    void requestRemovePlan()
+  } else if (command === 'delete') {
+    void removePlan()
+  }
+}
+
 function backToList(): void {
   void router.push('/plans')
 }
@@ -271,14 +280,23 @@ onMounted(() => {
       :description="
         plan
           ? `${plan.course} · 第 ${plan.week} 周第 ${plan.session} 次课 · ${plan.teacher}`
-          : '读取教案版本、审查状态与结构剖面。'
+          : ''
       "
     >
+      <template #back>
+        <button type="button" class="back-link" @click="backToList">
+          <AppIcon name="arrow-left" :size="14" />
+          <span>教案库</span>
+        </button>
+      </template>
       <template #meta>
-        <p v-if="plan" class="muted">
-          第 {{ plan.versionNo }} 版 · planHash
-          <span class="mono">{{ shortHash(plan.planHash) }}</span>
-        </p>
+        <div v-if="plan" class="detail-meta">
+          <span class="meta-chip">第 {{ plan.versionNo }} 版</span>
+          <span class="meta-chip mono" :title="plan.planHash">
+            <span class="meta-chip__label">planHash</span>
+            {{ shortHash(plan.planHash) }}
+          </span>
+        </div>
       </template>
       <template #actions>
         <input
@@ -289,7 +307,6 @@ onMounted(() => {
           aria-label="上传新版本"
           @change="onVersionFile"
         />
-        <el-button @click="backToList">返回教案库</el-button>
         <el-button v-if="plan" type="primary" @click="openContent">教案预览</el-button>
         <el-button v-if="plan && canImport" @click="router.push(`/studio?planId=${planId}`)">
           编辑新版本
@@ -297,19 +314,21 @@ onMounted(() => {
         <el-button v-if="plan && canImport" :loading="importing" @click="openVersionPicker">
           上传新版本
         </el-button>
-        <el-button v-if="plan" plain @click="requestRemovePlan">申请删除</el-button>
-        <el-button v-if="plan" type="danger" plain :loading="deleting" @click="removePlan">
-          删除
-        </el-button>
+        <el-dropdown v-if="plan" trigger="click" @command="onHeaderCommand">
+          <el-button class="more-btn" aria-label="更多操作" title="更多操作" :loading="deleting">
+            <AppIcon v-if="!deleting" name="more" :size="16" />
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="request-delete">申请删除</el-dropdown-item>
+              <el-dropdown-item command="delete" divided class="danger-item">删除</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
       </template>
     </PageHeader>
 
-    <StatePanel
-      v-if="loading"
-      state="loading"
-      title="正在读取教案…"
-      description="教案内容、版本与审查信息会分区加载。"
-    />
+    <StatePanel v-if="loading" state="loading" title="加载中…" />
 
     <StatePanel
       v-else-if="error"
@@ -330,7 +349,7 @@ onMounted(() => {
           <StatePanel
             state="empty"
             :title="draftKind === 'legacy' ? '旧版占位模板，样例内容已隐藏' : '占位模板，教学内容待填写'"
-            description="生成未审查的草稿不会推进任务进度，新任务仍为“待开始”。请在插件端填写内容，审查后上传新版本。"
+            description="未审查占位模板；经插件端完善并审查后上传新版本。"
           />
         </div>
         <StructurePanel
@@ -400,9 +419,13 @@ onMounted(() => {
 
       <section class="section" aria-labelledby="versions-title">
         <div class="section-head">
-          <div>
+          <div class="section-head__title">
             <h2 id="versions-title">版本历史</h2>
-            <p>再次导入同一课题会追加版本；旧版本保留，可做差异对比。</p>
+            <el-tooltip content="再次导入同一课题会追加版本，旧版本保留供差异对比。" placement="top" :show-after="120">
+              <button type="button" class="tip-icon" aria-label="版本历史说明">
+                <AppIcon name="info" :size="14" />
+              </button>
+            </el-tooltip>
           </div>
           <span class="count">{{ versions.length }} 个版本</span>
         </div>
@@ -438,9 +461,13 @@ onMounted(() => {
 
       <section class="section" aria-labelledby="diff-title">
         <div class="section-head">
-          <div>
+          <div class="section-head__title">
             <h2 id="diff-title">版本差异</h2>
-            <p>选择两个版本，逐路径查看字段变化；默认对比最近两版。</p>
+            <el-tooltip content="选择两个版本，逐路径查看字段变化；默认对比最近两版。" placement="top" :show-after="120">
+              <button type="button" class="tip-icon" aria-label="版本差异说明">
+                <AppIcon name="info" :size="14" />
+              </button>
+            </el-tooltip>
           </div>
           <div class="diff-controls">
             <el-select v-model="fromVersion" class="version-select" placeholder="旧版本" aria-label="旧版本">
@@ -450,14 +477,22 @@ onMounted(() => {
             <el-select v-model="toVersion" class="version-select" placeholder="新版本" aria-label="新版本">
               <el-option v-for="version in versions" :key="version.versionNo" :label="`v${version.versionNo}`" :value="version.versionNo" />
             </el-select>
-            <el-button
-              type="primary"
-              :loading="diffLoading"
-              :disabled="versions.length < 2 || fromVersion === toVersion"
-              @click="runDiff"
+            <el-tooltip
+              :disabled="versions.length >= 2 && fromVersion !== toVersion"
+              :content="versions.length < 2 ? '至少需要两个版本才能对比' : '请选择两个不同的版本'"
+              placement="top"
             >
-              对比
-            </el-button>
+              <span>
+                <el-button
+                  type="primary"
+                  :loading="diffLoading"
+                  :disabled="versions.length < 2 || fromVersion === toVersion"
+                  @click="runDiff"
+                >
+                  对比
+                </el-button>
+              </span>
+            </el-tooltip>
             <el-button
               :loading="diffExporting"
               :disabled="versions.length < 2 || fromVersion === toVersion"
@@ -468,7 +503,6 @@ onMounted(() => {
           </div>
         </div>
 
-        <p v-if="versions.length < 2" class="hint">至少需要两个版本才能对比。</p>
         <p v-if="diffError" class="inline-error" role="alert">
           {{ diffError.code }}：{{ diffError.message }}
         </p>
@@ -485,12 +519,7 @@ onMounted(() => {
           <template #cell-before="{ row }"><span class="value">{{ formatValue(row.before) }}</span></template>
           <template #cell-after="{ row }"><span class="value">{{ formatValue(row.after) }}</span></template>
         </DataTable>
-        <p v-else-if="!diffError && versions.length >= 2" class="hint">
-          选择版本后点“对比”，这里会显示字段级差异。
-        </p>
       </section>
-
-      <p v-if="!draftKind" class="footnote">教案内容来自契约包；前端不修改 planHash，也不把审查状态改写成展示文案。</p>
     </template>
   </div>
 </template>
@@ -511,6 +540,90 @@ onMounted(() => {
   border: 1px solid var(--lpp-border);
   border-radius: var(--lpp-radius-card);
   background: var(--lpp-surface);
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px 2px 2px;
+  border: 0;
+  border-radius: var(--lpp-radius-tag);
+  background: transparent;
+  color: var(--lpp-text-muted);
+  font-size: var(--lpp-font-xs);
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.back-link:hover {
+  background: var(--lpp-nav-hover);
+  color: var(--lpp-primary);
+}
+
+.detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid var(--lpp-border);
+  border-radius: var(--lpp-radius-tag);
+  background: var(--lpp-surface-2);
+  color: var(--lpp-text-muted);
+  font-size: var(--lpp-font-xs);
+  line-height: 1.4;
+}
+
+.meta-chip__label {
+  color: var(--lpp-text-muted);
+  opacity: 0.78;
+}
+
+.more-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  padding: 0;
+}
+
+:global(.danger-item) {
+  color: var(--lpp-danger);
+}
+
+.section-head__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tip-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--lpp-text-muted);
+  opacity: 0.72;
+  cursor: help;
+  transition: color 140ms ease, background-color 140ms ease, opacity 140ms ease;
+}
+
+.tip-icon:hover,
+.tip-icon:focus-visible {
+  background: var(--lpp-nav-hover);
+  color: var(--lpp-primary);
+  opacity: 1;
 }
 
 .meta-block {

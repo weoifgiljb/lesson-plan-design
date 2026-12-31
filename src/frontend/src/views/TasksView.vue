@@ -445,9 +445,15 @@ onMounted(() => {
           <span class="sr-only">列表</span>
         </button>
       </div>
-      <span class="view-hint">
-        {{ viewMode === 'board' ? '拖拽调象限 · 隐藏已完成/已废弃' : '含全部状态 · 可恢复已废弃' }}
-      </span>
+      <el-tooltip
+        :content="viewMode === 'board' ? '拖拽调象限 · 隐藏已完成/已废弃' : '含全部状态 · 可恢复已废弃'"
+        placement="top"
+        :show-after="120"
+      >
+        <button type="button" class="tip-icon" aria-label="视图说明">
+          <AppIcon name="info" :size="14" />
+        </button>
+      </el-tooltip>
     </div>
 
     <div v-if="viewMode === 'board'" class="board-filters">
@@ -902,6 +908,28 @@ onMounted(() => {
 
 .icon-action:hover {
   background: var(--lpp-primary-soft);
+}
+
+.tip-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--lpp-text-muted);
+  opacity: 0.72;
+  cursor: help;
+  transition: color 140ms ease, background-color 140ms ease, opacity 140ms ease;
+}
+
+.tip-icon:hover,
+.tip-icon:focus-visible {
+  background: var(--lpp-nav-hover);
+  color: var(--lpp-primary);
+  opacity: 1;
 }
 
 .footnote {

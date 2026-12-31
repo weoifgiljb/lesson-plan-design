@@ -184,7 +184,7 @@ describe('TasksView', () => {
     expect(create).toBeTruthy()
     await create!.trigger('click')
     await flushPromises()
-    expect(document.body.textContent).toContain('创建时不可手改')
+    expect(document.body.textContent).toContain('后续自动推进')
     expect(document.body.textContent).toContain('待开始')
     wrapper.unmount()
   })
@@ -230,7 +230,7 @@ describe('TasksView', () => {
 
     expect(confirm.mock.calls[0]?.[0]).toContain('占位模板')
     expect(confirm.mock.calls[0]?.[0]).toContain('不推进任务状态')
-    expect(confirm.mock.calls[0]?.[0]).toContain('不覆盖')
+    expect(confirm.mock.calls[0]?.[0]).toContain('已有教案则直接打开')
     expect(draftTask).toHaveBeenCalledWith(9)
     expect(router.currentRoute.value.path).toBe('/plans/12')
     confirm.mockRestore()
