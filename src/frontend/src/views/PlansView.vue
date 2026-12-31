@@ -160,7 +160,10 @@ onMounted(async () => {
           aria-label="导入契约包"
           @change="onFile"
         />
-        <el-button v-if="canImport" ref="importButtonRef" type="primary" :loading="importing" @click="pickFile">
+        <el-button v-if="canImport" type="primary" @click="router.push('/studio')">
+          新建 / AI 生成
+        </el-button>
+        <el-button v-if="canImport" ref="importButtonRef" :loading="importing" @click="pickFile">
           导入契约包
         </el-button>
       </template>

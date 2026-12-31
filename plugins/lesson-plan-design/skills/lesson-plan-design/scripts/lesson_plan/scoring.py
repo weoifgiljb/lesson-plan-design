@@ -38,8 +38,20 @@ GOAL_MARKERS = (
 OUTPUT_MARKERS = ("产出", "提交", "文件", "截图", "记录", "作品", "证据", "操作")
 
 
+PLACEHOLDER_MARKERS = ("【待填写】", "【占位模板】")
+
+
 def _text(value: Any) -> str:
-    return str(value or "").strip()
+    if isinstance(value, dict):
+        text = " ".join(str(value.get(k) or "") for k in ("mainContent", "teacherActivity", "studentActivity", "evidence"))
+    elif isinstance(value, list):
+        text = " ".join(_text(item) for item in value)
+    else:
+        text = str(value or "")
+    cleaned = text.strip()
+    if any(marker in cleaned for marker in PLACEHOLDER_MARKERS):
+        return ""
+    return cleaned
 
 
 def _nearest_sample(plan: dict[str, Any]) -> dict[str, Any] | None:

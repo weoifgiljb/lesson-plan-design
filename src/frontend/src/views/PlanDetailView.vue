@@ -285,7 +285,10 @@ onMounted(() => {
           @change="onVersionFile"
         />
         <el-button @click="backToList">返回教案库</el-button>
-        <el-button v-if="plan" type="primary" @click="openContent">教案正文</el-button>
+        <el-button v-if="plan" type="primary" @click="openContent">教案预览</el-button>
+        <el-button v-if="plan && canImport" @click="router.push(`/studio?planId=${planId}`)">
+          编辑新版本
+        </el-button>
         <el-button v-if="plan && canImport" :loading="importing" @click="openVersionPicker">
           上传新版本
         </el-button>

@@ -18,6 +18,7 @@ from app.logging_setup import configure as configure_logging
 from app.domain.errors import AppError
 from app.api.routers import (
     audit,
+    authoring,
     auth,
     backups,
     deletion,
@@ -113,6 +114,7 @@ def create_app() -> FastAPI:
     application.include_router(reviews.router, prefix="/api/v1")
     application.include_router(sync.router, prefix="/api/v1")
     application.include_router(audit.router, prefix="/api/v1")
+    application.include_router(authoring.router, prefix="/api/v1")
     application.include_router(settings.router, prefix="/api/v1")
     application.include_router(exports.router, prefix="/api/v1")
     application.include_router(stats.router, prefix="/api/v1")

@@ -46,6 +46,11 @@ const children: RouteRecordRaw[] = [
     meta: { title: '教案库', section: '教案' },
   },
   {
+    path: 'studio',
+    component: () => import('@/views/PlanStudioView.vue'),
+    meta: { title: '教案生成工作台', section: '教案', roles: ['teacher', 'lead'] },
+  },
+  {
     path: 'exports',
     component: () => import('@/views/ExportsView.vue'),
     meta: { title: '导出中心', section: '教案', roles: ['teacher', 'lead'] },
