@@ -9,11 +9,18 @@ import type { ReviewListItem } from '@/api/models'
 
 const listReviews = vi.fn()
 const getReview = vi.fn()
+const runAiReview = vi.fn()
+const listPlans = vi.fn()
 const copyText = vi.fn()
 
 vi.mock('@/api/reviews', () => ({
   listReviews: (...args: unknown[]) => listReviews(...args),
   getReview: (...args: unknown[]) => getReview(...args),
+  runAiReview: (...args: unknown[]) => runAiReview(...args),
+}))
+
+vi.mock('@/api/plans', () => ({
+  listPlans: (...args: unknown[]) => listPlans(...args),
 }))
 
 vi.mock('@/utils/clipboard', () => ({
@@ -84,11 +91,15 @@ async function mountView() {
       { path: '/reviews', component: { template: '<div />' } },
       { path: '/plans/:id', component: { template: '<div />' } },
       { path: '/exports', component: { template: '<div />' } },
+      { path: '/studio', component: { template: '<div />' } },
     ],
   })
   await router.push('/reviews')
   await router.isReady()
-  const wrapper = mount(ReviewsView, { global: { plugins: [ElementPlus, router] } })
+  const wrapper = mount(ReviewsView, {
+    attachTo: document.body,
+    global: { plugins: [ElementPlus, router] },
+  })
   await flushPromises()
   return { wrapper, router }
 }
@@ -175,6 +186,45 @@ describe('ReviewsView', () => {
     await exportButton!.trigger('click')
     await flushPromises()
     expect(copyText).not.toHaveBeenCalledWith(34)
+    wrapper.unmount()
+  })
+
+  it('omits sentinel filters and jumps from finding to studio rewrite', async () => {
+    const { wrapper, router } = await mountView()
+    getReview.mockResolvedValue({
+      review: passedRow,
+      report: {},
+      findings: [
+        {
+          id: 'f-1',
+          severity: 'minor',
+          status: 'open',
+          hypothesis: '任务实施缺必做说明',
+          repair: '补充必做任务步骤',
+          evidence: ['no must-do'],
+          affectedPaths: ['activityFlow.taskImplementation'],
+        },
+      ],
+      overrides: [],
+      repairHistory: [],
+      evidence: { complete: true, passed: 5, total: 5, gaps: [] },
+    })
+    expect(listReviews).toHaveBeenCalledWith({ page: 1, pageSize: 20 })
+    const row = rowByTitle(wrapper, '一级考证辅导2')!
+    const button = row.findAll('button').find((item) => item.text() === '批注')
+    await button!.trigger('click')
+    await flushPromises()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    const repairBtn = Array.from(document.body.querySelectorAll('.finding-actions button')).find(
+      (item) => item.textContent?.includes('定位并 AI 修复此字段'),
+    ) as HTMLButtonElement | undefined
+    expect(repairBtn).toBeTruthy()
+    repairBtn!.click()
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/studio')
+    expect(router.currentRoute.value.query.planId).toBe('7')
+    expect(router.currentRoute.value.query.field).toBe('activityFlow.taskImplementation')
+    expect(router.currentRoute.value.query.hint).toBe('补充必做任务步骤')
     wrapper.unmount()
   })
 })

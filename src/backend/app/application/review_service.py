@@ -175,3 +175,4 @@ def _report_payload(report: dict[str, Any]) -> dict[str, Any]:
         "attestation",
     )
     return {key: report.get(key) for key in keys}
+

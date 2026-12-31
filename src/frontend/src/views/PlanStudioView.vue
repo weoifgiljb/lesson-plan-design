@@ -8,9 +8,11 @@ import {
   generateAiPlan,
   generateDraft,
   getAiStatus,
+  rewriteFieldWithAi,
   saveStudioPlan,
   validateAndScorePlan,
   type AiStatus,
+  type RewriteFieldResult,
   type ScoreResult,
   type ValidationResult,
 } from '@/api/authoring'
@@ -18,8 +20,10 @@ import { RequestError, toApiError } from '@/api/client-error'
 import type { SampleItem } from '@/api/models'
 import { getPlan } from '@/api/plans'
 import { listSamples } from '@/api/samples'
+import AiProgressBox, { type AiStage } from '@/components/AiProgressBox.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import { formatFieldText, resolveFieldLabel } from '@/utils/field-labels'
 import { useSessionStore } from '@/stores/session'
 
 const route = useRoute()
@@ -491,6 +495,136 @@ async function saveVersion(): Promise<void> {
   }
 }
 
+const rewriteDialogOpen = ref(false)
+const rewriteFieldPath = ref('')
+const rewriteFieldLabel = ref('')
+const rewriteInstruction = ref('')
+const rewriteLoading = ref(false)
+const rewriteResult = ref<RewriteFieldResult | null>(null)
+const rewriteElapsed = ref(0)
+let rewriteTimer: ReturnType<typeof setInterval> | null = null
+
+const REWRITE_STAGES: AiStage[] = [
+  { at: 0, label: '提取当前字段与整份教案上下文' },
+  { at: 4, label: '按修改要求生成单字段修订建议' },
+  { at: 15, label: '整理修改前后对比与修订说明' },
+]
+
+function startRewriteTimer(): void {
+  stopRewriteTimer()
+  rewriteElapsed.value = 0
+  rewriteTimer = setInterval(() => {
+    rewriteElapsed.value += 1
+  }, 1000)
+}
+
+function stopRewriteTimer(): void {
+  if (rewriteTimer !== null) {
+    clearInterval(rewriteTimer)
+    rewriteTimer = null
+  }
+}
+
+function jumpToIssue(path: string): void {
+  if (!path) return
+  focusTabForField(path)
+}
+
+function formatPreviewValue(value: unknown): string {
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'string') return value
+  return JSON.stringify(value, null, 2)
+}
+
+function focusTabForField(path: string): void {
+  if (['teachingPurpose', 'knowledgeGoals', 'abilityGoals', 'qualityGoals'].includes(path)) {
+    activeTab.value = 'goals'
+  } else if (['keyPoints', 'teachingMethods', 'teachingResources'].includes(path)) {
+    activeTab.value = 'resources'
+  } else if (path.startsWith('activityFlow')) {
+    activeTab.value = 'flow'
+  } else {
+    activeTab.value = 'meta'
+  }
+}
+
+function openRewrite(fieldPath: string, label?: string, initialHint = ''): void {
+  rewriteFieldPath.value = fieldPath
+  rewriteFieldLabel.value = label || resolveFieldLabel(fieldPath)
+  rewriteInstruction.value = formatFieldText(initialHint, fieldPath)
+  rewriteResult.value = null
+  focusTabForField(fieldPath)
+  rewriteDialogOpen.value = true
+}
+
+function currentLlmOverride(): { baseUrl: string; apiKey: string; model: string } | null {
+  if (!llmOverride.baseUrl && !llmOverride.apiKey && !llmOverride.model) return null
+  return {
+    baseUrl: llmOverride.baseUrl,
+    apiKey: llmOverride.apiKey,
+    model: llmOverride.model,
+  }
+}
+
+async function submitRewrite(): Promise<void> {
+  const hint = rewriteInstruction.value.trim()
+  if (!hint) {
+    ElMessage.warning('请填写希望 AI 如何修改这个字段')
+    return
+  }
+  rewriteLoading.value = true
+  startRewriteTimer()
+  try {
+    rewriteResult.value = await rewriteFieldWithAi({
+      plan: buildPlanPayload(),
+      fieldPath: rewriteFieldPath.value,
+      instruction: hint,
+      llm: currentLlmOverride(),
+    })
+  } catch (caught) {
+    handleError(caught, 'AI 单字段改写失败')
+  } finally {
+    stopRewriteTimer()
+    rewriteLoading.value = false
+  }
+}
+
+function applyRewrite(): void {
+  if (!rewriteResult.value) return
+  const path = rewriteResult.value.fieldPath
+  const next = rewriteResult.value.after
+  if (path in form && typeof next === 'string') {
+    ;(form as Record<string, unknown>)[path] = next
+  } else {
+    const match = /^activityFlow\.([a-zA-Z]+)(?:\.([a-zA-Z]+))?$/.exec(path)
+    if (match && steps[match[1]]) {
+      const targetStep = steps[match[1]]
+      const subKey = match[2] as keyof StepForm | undefined
+      if (subKey) {
+        if (subKey === 'minutes') {
+          targetStep.minutes = next === null || next === '' ? null : Number(next)
+        } else {
+          targetStep[subKey] = typeof next === 'string' ? next : JSON.stringify(next)
+        }
+      } else if (next && typeof next === 'object') {
+        const obj = next as Record<string, unknown>
+        if (typeof obj.mainContent === 'string') targetStep.mainContent = obj.mainContent
+        if (typeof obj.teacherActivity === 'string') targetStep.teacherActivity = obj.teacherActivity
+        if (typeof obj.studentActivity === 'string') targetStep.studentActivity = obj.studentActivity
+        if (typeof obj.evidence === 'string') targetStep.evidence = obj.evidence
+        if (obj.minutes !== undefined && obj.minutes !== null && obj.minutes !== '') {
+          const parsedMin = Number(obj.minutes)
+          if (Number.isFinite(parsedMin)) targetStep.minutes = parsedMin
+        }
+      } else if (typeof next === 'string') {
+        targetStep.mainContent = next
+      }
+    }
+  }
+  rewriteDialogOpen.value = false
+  sealSuccess(`已采纳对「${rewriteFieldLabel.value}」的修改，记得保存新版本`)
+}
+
 onMounted(async () => {
   loadLlmFromSession()
   loadingInit.value = true
@@ -513,6 +647,11 @@ onMounted(async () => {
       const check = await validateAndScorePlan(buildPlanPayload())
       validation.value = check.validation
       score.value = check.score
+      const qField = typeof route.query.field === 'string' ? route.query.field.trim() : ''
+      const qHint = typeof route.query.hint === 'string' ? route.query.hint.trim() : ''
+      if (qField) {
+        openRewrite(qField, undefined, qHint)
+      }
     } else {
       if (typeof route.query.course === 'string' && route.query.course) form.course = route.query.course
       if (typeof route.query.title === 'string' && route.query.title) form.contentTitle = route.query.title
@@ -649,16 +788,40 @@ onMounted(async () => {
 
           <el-tab-pane label="2. 目的与三维目标" name="goals">
             <div class="stack-form">
-              <el-form-item label="教学目的">
+              <el-form-item>
+                <template #label>
+                  <span class="field-label-row">
+                    <span>教学目的</span>
+                    <el-button link type="primary" size="small" @click="openRewrite('teachingPurpose', '教学目的')">AI 改写</el-button>
+                  </span>
+                </template>
                 <el-input v-model="form.teachingPurpose" type="textarea" :autosize="{ minRows: 3, maxRows: 16 }" />
               </el-form-item>
-              <el-form-item label="知识目标（可测）">
+              <el-form-item>
+                <template #label>
+                  <span class="field-label-row">
+                    <span>知识目标（可测）</span>
+                    <el-button link type="primary" size="small" @click="openRewrite('knowledgeGoals', '知识目标（可测）')">AI 改写</el-button>
+                  </span>
+                </template>
                 <el-input v-model="form.knowledgeGoals" type="textarea" :autosize="{ minRows: 3, maxRows: 16 }" />
               </el-form-item>
-              <el-form-item label="能力目标（可操作）">
+              <el-form-item>
+                <template #label>
+                  <span class="field-label-row">
+                    <span>能力目标（可操作）</span>
+                    <el-button link type="primary" size="small" @click="openRewrite('abilityGoals', '能力目标（可操作）')">AI 改写</el-button>
+                  </span>
+                </template>
                 <el-input v-model="form.abilityGoals" type="textarea" :autosize="{ minRows: 3, maxRows: 16 }" />
               </el-form-item>
-              <el-form-item label="素质目标（可观察）">
+              <el-form-item>
+                <template #label>
+                  <span class="field-label-row">
+                    <span>素质目标（可观察）</span>
+                    <el-button link type="primary" size="small" @click="openRewrite('qualityGoals', '素质目标（可观察）')">AI 改写</el-button>
+                  </span>
+                </template>
                 <el-input v-model="form.qualityGoals" type="textarea" :autosize="{ minRows: 3, maxRows: 16 }" />
               </el-form-item>
             </div>
@@ -666,13 +829,31 @@ onMounted(async () => {
 
           <el-tab-pane label="3. 重难点 / 方法 / 资源" name="resources">
             <div class="stack-form">
-              <el-form-item label="教学重点与难点">
+              <el-form-item>
+                <template #label>
+                  <span class="field-label-row">
+                    <span>教学重点与难点</span>
+                    <el-button link type="primary" size="small" @click="openRewrite('keyPoints', '教学重点与难点')">AI 改写</el-button>
+                  </span>
+                </template>
                 <el-input v-model="form.keyPoints" type="textarea" :autosize="{ minRows: 3, maxRows: 16 }" />
               </el-form-item>
-              <el-form-item label="教学方法">
+              <el-form-item>
+                <template #label>
+                  <span class="field-label-row">
+                    <span>教学方法</span>
+                    <el-button link type="primary" size="small" @click="openRewrite('teachingMethods', '教学方法')">AI 改写</el-button>
+                  </span>
+                </template>
                 <el-input v-model="form.teachingMethods" type="textarea" :autosize="{ minRows: 3, maxRows: 16 }" />
               </el-form-item>
-              <el-form-item label="教学资源">
+              <el-form-item>
+                <template #label>
+                  <span class="field-label-row">
+                    <span>教学资源</span>
+                    <el-button link type="primary" size="small" @click="openRewrite('teachingResources', '教学资源')">AI 改写</el-button>
+                  </span>
+                </template>
                 <el-input v-model="form.teachingResources" type="textarea" :autosize="{ minRows: 3, maxRows: 16 }" />
               </el-form-item>
             </div>
@@ -694,10 +875,20 @@ onMounted(async () => {
               <article v-for="def in STEP_DEFS" :key="def.key" class="step-card">
                 <header class="step-card-head">
                   <h4>{{ def.label }}</h4>
-                  <div class="step-min-input">
-                    <span>预计</span>
-                    <el-input-number v-model="steps[def.key].minutes" :min="0" :max="180" size="small" />
-                    <span>分钟</span>
+                  <div class="step-head-actions">
+                    <el-button
+                      link
+                      type="primary"
+                      size="small"
+                      @click="openRewrite(`activityFlow.${def.key}`, def.label)"
+                    >
+                      AI 改写
+                    </el-button>
+                    <div class="step-min-input">
+                      <span>预计</span>
+                      <el-input-number v-model="steps[def.key].minutes" :min="0" :max="180" size="small" />
+                      <span>分钟</span>
+                    </div>
                   </div>
                 </header>
                 <el-input
@@ -786,7 +977,17 @@ onMounted(async () => {
           <p v-else-if="isValid" class="ok-text">结构完整，可直接保存为新版本并在预览页查看仿真校标纸面。</p>
           <ul v-else class="issue-list">
             <li v-for="(item, idx) in issuesList" :key="idx">
-              <strong>{{ item.field || item.path || item.code || '字段' }}</strong>：{{ item.message }}
+              <strong>{{ resolveFieldLabel(item.field || item.path || '') || item.code || '待完善项' }}</strong>：{{ formatFieldText(item.message, item.field || item.path || '') }}
+              <el-button
+                v-if="item.field || item.path"
+                link
+                type="primary"
+                size="small"
+                class="issue-jump"
+                @click="jumpToIssue(item.field || item.path || '')"
+              >
+                去修改
+              </el-button>
             </li>
           </ul>
         </section>
@@ -858,6 +1059,59 @@ onMounted(async () => {
       <template #footer>
         <el-button @click="aiConfigOpen = false">取消</el-button>
         <el-button type="primary" @click="saveLlmConfig">保存到当前会话</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog
+      v-model="rewriteDialogOpen"
+      :title="`AI 单字段改写 · ${rewriteFieldLabel}`"
+      width="min(640px, 94vw)"
+    >
+      <p class="dialog-hint">
+        目标内容：<strong>{{ rewriteFieldLabel }}</strong>。AI 只会修订这一项，不会改动其他字段。
+      </p>
+      <el-form label-position="top">
+        <el-form-item label="修改要求">
+          <el-input
+            v-model="rewriteInstruction"
+            type="textarea"
+            :rows="3"
+            placeholder="例如：写得更具体、可考核，补充学生可检查的产物"
+          />
+        </el-form-item>
+      </el-form>
+      <AiProgressBox
+        :active="rewriteLoading"
+        title="正在生成单字段修订建议…"
+        :stages="REWRITE_STAGES"
+        :elapsed="rewriteElapsed"
+      />
+      <div v-if="rewriteResult" class="rewrite-diff">
+        <div class="rewrite-col">
+          <h4>修改前</h4>
+          <pre>{{ formatPreviewValue(rewriteResult.before) || '（空）' }}</pre>
+        </div>
+        <div class="rewrite-col rewrite-col--after">
+          <h4>AI 建议新值</h4>
+          <pre>{{ formatPreviewValue(rewriteResult.after) }}</pre>
+        </div>
+        <p v-if="rewriteResult.rationale" class="rewrite-rationale">
+          修订说明：{{ rewriteResult.rationale }}
+        </p>
+      </div>
+      <template #footer>
+        <el-button :disabled="rewriteLoading" @click="rewriteDialogOpen = false">取消</el-button>
+        <el-button :loading="rewriteLoading" @click="submitRewrite">
+          {{ rewriteLoading ? `改写中（${rewriteElapsed}s）` : rewriteResult ? '重新生成' : '生成建议' }}
+        </el-button>
+        <el-button
+          v-if="rewriteResult"
+          type="primary"
+          :disabled="rewriteLoading"
+          @click="applyRewrite"
+        >
+          采纳到表单
+        </el-button>
       </template>
     </el-dialog>
   </div>
@@ -1194,6 +1448,13 @@ onMounted(async () => {
   color: var(--lpp-warning);
 }
 
+.issue-jump {
+  margin-left: 4px;
+  padding: 0;
+  height: auto;
+  font-size: var(--lpp-font-xs);
+}
+
 .ok-text {
   margin: 0;
   font-size: var(--lpp-font-sm);
@@ -1205,6 +1466,62 @@ onMounted(async () => {
   font-size: var(--lpp-font-sm);
   color: var(--lpp-text-muted);
   line-height: 1.55;
+}
+
+.field-label-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.step-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rewrite-diff {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.rewrite-col {
+  padding: 10px;
+  border: 1px solid var(--lpp-border);
+  border-radius: var(--lpp-radius-control);
+  background: var(--lpp-surface-2);
+}
+
+.rewrite-col--after {
+  border-color: color-mix(in srgb, var(--lpp-success) 35%, var(--lpp-border));
+  background: var(--lpp-success-soft);
+}
+
+.rewrite-col h4 {
+  margin: 0 0 6px;
+  font-size: var(--lpp-font-xs);
+  color: var(--lpp-text-muted);
+}
+
+.rewrite-col pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: inherit;
+  font-size: var(--lpp-font-xs);
+  line-height: 1.55;
+  color: var(--lpp-text);
+  max-height: 220px;
+  overflow: auto;
+}
+
+.rewrite-rationale {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--lpp-font-xs);
+  color: var(--lpp-primary);
 }
 
 @media (max-width: 1080px) {

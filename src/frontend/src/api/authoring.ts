@@ -119,10 +119,30 @@ export function validateAndScorePlan(plan: Record<string, unknown>): Promise<Val
   return client.post<ValidateScoreResult>('/api/v1/authoring/validate-score', { plan })
 }
 
+export interface RewriteFieldPayload {
+  plan: Record<string, unknown>
+  fieldPath: string
+  instruction: string
+  llm?: LlmOverride | null
+}
+
+export interface RewriteFieldResult {
+  fieldPath: string
+  before: unknown
+  after: unknown
+  rationale: string
+  model: string
+  aiUsed: boolean
+}
+
 export function saveStudioPlan(payload: {
   plan: Record<string, unknown>
   planId?: number | null
   source?: string
 }): Promise<SaveStudioResult> {
   return client.post<SaveStudioResult>('/api/v1/authoring/save', payload)
+}
+
+export function rewriteFieldWithAi(payload: RewriteFieldPayload): Promise<RewriteFieldResult> {
+  return client.post<RewriteFieldResult>('/api/v1/authoring/rewrite-field', payload, { timeout: 120000 })
 }
