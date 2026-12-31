@@ -65,24 +65,24 @@ const meta = computed(() => LABELS[props.status] ?? { text: props.status, tone: 
 .status--success {
   color: var(--lpp-success);
   background: var(--lpp-success-soft);
-  border-color: color-mix(in srgb, var(--lpp-success) 22%, white);
+  border-color: color-mix(in srgb, var(--lpp-success) 24%, var(--lpp-surface));
 }
 
 .status--warning {
   color: var(--lpp-warning);
   background: var(--lpp-warning-soft);
-  border-color: color-mix(in srgb, var(--lpp-warning) 24%, white);
+  border-color: color-mix(in srgb, var(--lpp-warning) 26%, var(--lpp-surface));
 }
 
 .status--danger {
   color: var(--lpp-danger);
   background: var(--lpp-danger-soft);
-  border-color: color-mix(in srgb, var(--lpp-danger) 22%, white);
+  border-color: color-mix(in srgb, var(--lpp-danger) 24%, var(--lpp-surface));
 }
 
 .status--info {
   color: var(--lpp-text-muted);
-  background: var(--lpp-layer);
+  background: var(--lpp-surface-2);
   border-color: var(--lpp-border);
 }
 </style>

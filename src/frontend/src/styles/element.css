@@ -53,32 +53,32 @@
   --el-color-info-light-8: color-mix(in srgb, var(--lpp-text-muted) 20%, white);
   --el-color-info-light-9: var(--lpp-layer);
 
-  /* 文字 */
+  /* 文字：暖墨色阶，匹配暖米纸表面 */
   --el-text-color-primary: var(--lpp-text);
-  --el-text-color-regular: #3f4c45;
+  --el-text-color-regular: #3c463d;
   --el-text-color-secondary: var(--lpp-text-muted);
-  --el-text-color-placeholder: #87948b;
-  --el-text-color-disabled: #a3aea6;
+  --el-text-color-placeholder: #8b8577;
+  --el-text-color-disabled: #aba494;
 
-  /* 描边与填充 */
+  /* 描边与填充：全部收敛到暖纸色阶，避免冷灰绿混搭 */
   --el-border-color: var(--lpp-border);
   --el-border-color-light: var(--lpp-border);
-  --el-border-color-lighter: #e8ece5;
-  --el-border-color-extra-light: #f0f3ed;
+  --el-border-color-lighter: #ebe4d6;
+  --el-border-color-extra-light: #f2ece0;
   --el-border-color-dark: var(--lpp-border-strong);
-  --el-border-color-darker: #aeb9ae;
-  --el-fill-color: #f0f3ed;
+  --el-border-color-darker: #b8ae99;
+  --el-fill-color: #f1ebdd;
   --el-fill-color-light: var(--lpp-layer);
-  --el-fill-color-lighter: #f8f9f5;
-  --el-fill-color-extra-light: #fbfcf9;
-  --el-fill-color-dark: #e7ece3;
-  --el-fill-color-darker: #dfe6dc;
+  --el-fill-color-lighter: #f8f3e9;
+  --el-fill-color-extra-light: #fcf8ef;
+  --el-fill-color-dark: #e8e0cf;
+  --el-fill-color-darker: #dfd6c3;
   --el-fill-color-blank: var(--lpp-surface);
   --el-bg-color: var(--lpp-surface);
   --el-bg-color-page: var(--lpp-canvas);
   --el-bg-color-overlay: var(--lpp-surface);
-  --el-mask-color: rgba(23, 35, 30, 0.42);
-  --el-mask-color-extra-light: rgba(23, 35, 30, 0.16);
+  --el-mask-color: rgba(30, 42, 36, 0.42);
+  --el-mask-color-extra-light: rgba(30, 42, 36, 0.16);
 
   /* 形状与阴影 */
   --el-border-radius-base: var(--lpp-radius-control);
@@ -102,7 +102,7 @@
   --el-input-height: 34px;
   --el-input-focus-border-color: var(--lpp-primary);
   --el-disabled-bg-color: var(--lpp-layer);
-  --el-disabled-text-color: #a3aea6;
+  --el-disabled-text-color: #aba494;
   --el-disabled-border-color: var(--lpp-border);
 
   /* 表格 */
@@ -526,7 +526,7 @@
   background: linear-gradient(
     90deg,
     var(--lpp-layer) 25%,
-    #eef1ea 37%,
+    #f1ebdd 37%,
     var(--lpp-layer) 63%
   );
 }
