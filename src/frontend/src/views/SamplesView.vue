@@ -374,40 +374,6 @@ async function download(row: Pick<SampleItem, 'sampleId' | 'title'>): Promise<vo
   display: none;
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.icon-btn {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-}
-
-.icon-action {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  margin: 0;
-  border-radius: var(--lpp-radius-control);
-}
-
-.icon-action:hover {
-  background: var(--lpp-primary-soft);
-}
-
 .shelf {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
