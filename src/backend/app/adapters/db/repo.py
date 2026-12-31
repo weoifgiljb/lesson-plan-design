@@ -980,6 +980,10 @@ class Repo:
         if severity:
             where.append("EXISTS (SELECT 1 FROM finding f WHERE f.review_id = rv.id AND f.severity = ?)")
             params.append(severity)
+        if filters.get("q"):
+            needle = f"%{str(filters['q']).strip()}%"
+            where.append("(p.content_title LIKE ? OR p.course LIKE ? OR u.display_name LIKE ?)")
+            params.extend((needle, needle, needle))
         if filters.get("created_from"):
             where.append("rv.created_at >= ?")
             params.append(str(filters["created_from"]))

@@ -57,6 +57,13 @@ class SaveStudioIn(BaseModel):
     source: str = "studio"
 
 
+class RewriteFieldIn(BaseModel):
+    plan: dict[str, Any]
+    fieldPath: str
+    instruction: str
+    llm: LlmOverride | None = None
+
+
 @router.get("/authoring/ai-status")
 def get_ai_status(
     _context: dict[str, Any] = Depends(require_role("teacher", "lead", "admin")),
@@ -96,6 +103,19 @@ def validate_score(
     _context: dict[str, Any] = Depends(require_role("teacher", "lead", "admin")),
 ) -> dict[str, Any]:
     return authoring_service.validate_and_score(body.plan)
+
+
+@router.post("/authoring/rewrite-field")
+def rewrite_field(
+    body: RewriteFieldIn,
+    _context: dict[str, Any] = Depends(require_csrf_role("teacher", "lead")),
+) -> dict[str, Any]:
+    return authoring_service.rewrite_field(
+        body.plan,
+        body.fieldPath,
+        body.instruction,
+        llm_config=body.llm.model_dump() if body.llm else None,
+    )
 
 
 @router.post("/authoring/save", status_code=201)

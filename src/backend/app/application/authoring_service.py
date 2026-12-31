@@ -249,3 +249,86 @@ def save_new_version(
         "validation": validation,
         "score": score,
     }
+
+
+STEP_SUB_KEYS = ("mainContent", "teacherActivity", "studentActivity", "minutes", "evidence")
+REWRITABLE_TOP_FIELDS = (
+    "contentTitle",
+    "contentDetail",
+    "teachingObject",
+    "teachingPurpose",
+    "knowledgeGoals",
+    "abilityGoals",
+    "qualityGoals",
+    "keyPoints",
+    "teachingMethods",
+    "teachingResources",
+)
+
+
+def _read_field_value(plan: dict[str, Any], field_path: str) -> Any:
+    parts = [segment for segment in (field_path or "").strip().split(".") if segment]
+    if not parts:
+        raise AppError("PAYLOAD_REJECTED", "fieldPath 不能为空")
+    if len(parts) == 1 and parts[0] in REWRITABLE_TOP_FIELDS:
+        return plan.get(parts[0], "")
+    if len(parts) == 2 and parts[0] == "activityFlow" and parts[1] in STEP_KEYS:
+        flow = plan.get("activityFlow") if isinstance(plan.get("activityFlow"), dict) else {}
+        return flow.get(parts[1], {})
+    if (
+        len(parts) == 3
+        and parts[0] == "activityFlow"
+        and parts[1] in STEP_KEYS
+        and parts[2] in STEP_SUB_KEYS
+    ):
+        flow = plan.get("activityFlow") if isinstance(plan.get("activityFlow"), dict) else {}
+        step = flow.get(parts[1])
+        if isinstance(step, dict):
+            return step.get(parts[2], "" if parts[2] != "minutes" else None)
+        return step if parts[2] == "mainContent" else ""
+    raise AppError("PAYLOAD_REJECTED", f"不支持单独改写的字段路径：{field_path}")
+
+
+def rewrite_field(
+    plan: dict[str, Any],
+    field_path: str,
+    instruction: str,
+    *,
+    llm_config: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    if not isinstance(plan, dict):
+        raise AppError("PAYLOAD_REJECTED", "教案内容必须是 JSON 对象")
+    clean_instruction = (instruction or "").strip()
+    if not clean_instruction:
+        raise AppError("PAYLOAD_REJECTED", "请填写修改要求")
+    before = _read_field_value(plan, field_path)
+    cfg = llm_config or {}
+    base_url = str(cfg.get("baseUrl") or "").strip()
+    api_key = str(cfg.get("apiKey") or "").strip()
+    model = str(cfg.get("model") or "").strip()
+    try:
+        result, used_model = llm_client.rewrite_field_json(
+            plan,
+            field_path.strip(),
+            before,
+            clean_instruction,
+            base_url=base_url,
+            api_key=api_key,
+            model=model,
+        )
+    except Exception as exc:  # noqa: BLE001
+        reason = str(exc)
+        if api_key and api_key in reason:
+            reason = reason.replace(api_key, "***")
+        logger.warning("AI rewrite_field failed: %s", reason[:240])
+        raise AppError("INTERNAL", f"AI 单字段改写失败：{reason[:160]}")
+    if "value" not in result:
+        raise AppError("INTERNAL", "模型未返回修订后的 value 字段")
+    return {
+        "fieldPath": field_path.strip(),
+        "before": before,
+        "after": result["value"],
+        "rationale": str(result.get("rationale") or "").strip(),
+        "model": used_model,
+        "aiUsed": True,
+    }
