@@ -7,6 +7,7 @@ import { createExports, downloadExport, getExport, EXPORT_BATCH_LIMIT } from '@/
 import { errorMessage } from '@/api/errors'
 import { listReviews } from '@/api/reviews'
 import type { ExportJob, ReviewListItem } from '@/api/models'
+import AppIcon from '@/components/AppIcon.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import StatePanel from '@/components/StatePanel.vue'
 import { copyText } from '@/utils/clipboard'
@@ -339,11 +340,14 @@ async function copyHash(job: ExportJob): Promise<void> {
 <template>
   <section class="exports">
     <header class="head">
-      <div>
+      <div class="head__title">
         <h1>导出中心</h1>
-        <p class="lead">勾选已通过的教案版本批量导出 DOCX；同一版本 + 引擎 + 报告哈希只会生成一次。</p>
+        <el-tooltip content="勾选已通过的教案版本批量导出 DOCX；同一版本 + 引擎 + 报告哈希只会生成一次。" placement="top" :show-after="120">
+          <button type="button" class="tip-icon" aria-label="导出说明">
+            <AppIcon name="info" :size="14" />
+          </button>
+        </el-tooltip>
       </div>
-      <el-button :loading="candidatesLoading" @click="loadCandidates">刷新候选</el-button>
     </header>
 
     <el-alert v-if="error" type="error" :closable="false" show-icon :title="error" />
@@ -353,9 +357,25 @@ async function copyHash(job: ExportJob): Promise<void> {
     <section class="candidates" aria-label="候选版本">
       <div class="candidates__head">
         <h2>候选版本</h2>
-        <span class="hint">
-          {{ candidatesLoading ? '正在读取…' : `已勾选 ${selected.length} / 可导出 ${exportableRows.length} 份` }}
-        </span>
+        <div class="candidates__side">
+          <span class="candidates__count">
+            <template v-if="candidatesLoading">读取中…</template>
+            <template v-else>
+              <span class="sr-only">已勾选 </span>{{ selected.length }} / <span class="sr-only">可导出 </span>{{ exportableRows.length }}<span class="sr-only"> 份</span>
+            </template>
+          </span>
+          <el-button
+            class="icon-btn"
+            text
+            title="刷新候选"
+            aria-label="刷新候选"
+            :loading="candidatesLoading"
+            @click="loadCandidates"
+          >
+            <AppIcon v-if="!candidatesLoading" name="rotate" :size="14" />
+            <span class="sr-only">刷新候选</span>
+          </el-button>
+        </div>
       </div>
       <el-alert v-if="candidatesError" type="error" :closable="false" show-icon :title="candidatesError" />
       <el-checkbox-group v-model="selected" class="candidates__list">
@@ -365,10 +385,12 @@ async function copyHash(job: ExportJob): Promise<void> {
           :value="item.planVersionId"
           class="candidate"
         >
-          <span class="candidate__title">{{ item.contentTitle }}</span>
-          <span class="candidate__meta">
-            第 {{ item.week }} 周第 {{ item.session }} 次 · 第 {{ item.versionNo }} 稿
-            <template v-if="item.teacher"> · {{ item.teacher }}</template>
+          <span class="candidate__body">
+            <span class="candidate__title">{{ item.contentTitle }}</span>
+            <span class="candidate__meta">
+              第 {{ item.week }} 周第 {{ item.session }} 次 · 第 {{ item.versionNo }} 稿
+              <template v-if="item.teacher"> · {{ item.teacher }}</template>
+            </span>
           </span>
           <StatusTag :code="item.status" :status="item.status" />
         </el-checkbox>
@@ -467,27 +489,70 @@ async function copyHash(job: ExportJob): Promise<void> {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--lpp-border);
+}
+
+.head__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .head h1 {
-  margin: 0 0 4px;
+  margin: 0;
   font-family: var(--lpp-font-display);
   font-size: var(--lpp-font-xl);
   letter-spacing: 0.01em;
 }
 
-.lead {
-  margin: 0;
-  font-size: 13px;
+.tip-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   color: var(--lpp-text-muted);
+  opacity: 0.72;
+  cursor: help;
+}
+
+.tip-icon:hover,
+.tip-icon:focus-visible {
+  background: var(--lpp-nav-hover);
+  color: var(--lpp-primary);
+  opacity: 1;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
 }
 
 .candidates {
   display: grid;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 10px;
+  padding: 12px 14px;
   border: 1px solid var(--lpp-border);
   border-radius: var(--lpp-radius-card);
   background: var(--lpp-surface-2);
@@ -495,8 +560,7 @@ async function copyHash(job: ExportJob): Promise<void> {
 
 .candidates__head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
@@ -507,52 +571,105 @@ async function copyHash(job: ExportJob): Promise<void> {
   font-size: var(--lpp-font-md);
 }
 
+.candidates__side {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.candidates__count {
+  padding: 1px 8px;
+  border: 1px solid var(--lpp-border);
+  border-radius: var(--lpp-radius-tag);
+  background: var(--lpp-surface);
+  color: var(--lpp-text-muted);
+  font-family: var(--lpp-font-numeric);
+  font-size: var(--lpp-font-xs);
+  font-variant-numeric: tabular-nums;
+}
+
 .candidates__list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
 
 .candidate {
   display: flex;
+  width: 100%;
+  margin-right: 0;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
+  padding: 9px 12px;
   border: 1px solid var(--lpp-border);
   border-radius: var(--lpp-radius-control);
   background: var(--lpp-surface);
-  min-height: 40px;
+  min-height: 44px;
+  height: auto;
+  white-space: normal;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.candidate:hover {
+  border-color: var(--lpp-border-strong);
+  background: var(--lpp-row-hover);
 }
 
 .candidate :deep(.el-checkbox__label) {
   display: flex;
-  flex-wrap: wrap;
+  flex: 1 1 auto;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding-left: 8px;
+}
+
+.candidate__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 
 .candidate__title {
+  overflow: hidden;
   color: var(--lpp-text);
   font-size: var(--lpp-font-sm);
   font-weight: 600;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .candidate__meta {
+  overflow: hidden;
   color: var(--lpp-text-muted);
   font-size: var(--lpp-font-xs);
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .form {
   display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 10px 12px;
   border: 1px solid var(--lpp-border);
   border-radius: var(--lpp-radius-card);
   background: var(--lpp-surface-2);
 }
 
 .ids {
+  flex: 1 1 auto;
+  min-width: 0;
   max-width: 420px;
+}
+
+.form :deep(.el-button) {
+  flex: 0 0 auto;
 }
 
 .form :deep(.el-input__wrapper) {
@@ -723,8 +840,8 @@ async function copyHash(job: ExportJob): Promise<void> {
 }
 
 @media (max-width: 767px) {
-  .form {
-    flex-direction: column;
+  .ids {
+    max-width: none;
   }
 
   .file-card {
