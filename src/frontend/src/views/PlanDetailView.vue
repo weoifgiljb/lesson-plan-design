@@ -66,6 +66,7 @@ const versionColumns: TableColumn[] = [
   { key: 'status', label: '审查', width: 96 },
   { key: 'round', label: '轮次', width: 64, align: 'right' },
   { key: 'createdAt', label: '入库时间', width: 156 },
+  { key: 'actions', label: '操作', width: 76, align: 'right' },
 ]
 
 const diffColumns: TableColumn[] = [
@@ -229,6 +230,10 @@ function backToList(): void {
 
 function openContent(): void {
   void router.push(`/plans/${planId}/content`)
+}
+
+function openVersion(versionNo: number): void {
+  void router.push({ path: `/plans/${planId}/content`, query: { version: String(versionNo) } })
 }
 
 async function loadAll(): Promise<void> {
@@ -412,7 +417,11 @@ onMounted(() => {
           empty-text="导入新版本后，这里会显示版本链与哈希。"
           @retry="versionsRequest.load()"
         >
-          <template #cell-versionNo="{ row }">v{{ row.versionNo }}</template>
+          <template #cell-versionNo="{ row }">
+            <el-button link type="primary" @click="openVersion(row.versionNo)">
+              v{{ row.versionNo }}
+            </el-button>
+          </template>
           <template #cell-planHash="{ row }">
             <span class="mono" :title="row.planHash">{{ shortHash(row.planHash) }}</span>
           </template>
@@ -421,6 +430,9 @@ onMounted(() => {
           </template>
           <template #cell-round="{ row }">{{ row.round ?? '—' }}</template>
           <template #cell-createdAt="{ row }">{{ formatDateTime(row.createdAt) }}</template>
+          <template #cell-actions="{ row }">
+            <el-button link type="primary" @click="openVersion(row.versionNo)">查看</el-button>
+          </template>
         </DataTable>
       </section>
 

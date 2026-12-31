@@ -240,10 +240,10 @@ onMounted(async () => {
       </template>
 
       <template #cell-title="{ row }">
-        <span class="plan-title">
+        <button type="button" class="plan-title plan-title--link" @click="openPlan(row)">
           <strong>{{ row.contentTitle }}</strong>
           <span>{{ row.planHash.slice(0, 12) }}…</span>
-        </span>
+        </button>
       </template>
       <template #cell-week="{ row }">{{ row.week }} / {{ row.session }}</template>
       <template #cell-versionNo="{ row }">
@@ -315,6 +315,21 @@ onMounted(async () => {
   flex-direction: column;
   gap: 1px;
   min-width: 0;
+}
+
+.plan-title--link {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+
+.plan-title--link:hover strong {
+  color: var(--lpp-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .plan-title strong {

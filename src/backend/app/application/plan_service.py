@@ -33,13 +33,28 @@ def list_plans(
 
 
 def plan_detail(
-    repo: Repo, user: dict[str, Any], plan_id: int, *, ip: str = "", trace_id: str = ""
+    repo: Repo,
+    user: dict[str, Any],
+    plan_id: int,
+    *,
+    version_no: int | None = None,
+    ip: str = "",
+    trace_id: str = "",
 ) -> dict[str, Any]:
     row = _visible(repo, user, plan_id, ip=ip, trace_id=trace_id)
     versions = repo.list_versions(plan_id)
-    current = next((item for item in versions if item["version_no"] == row["version_no"]), None)
+    target_no = int(version_no) if version_no is not None else row["version_no"]
+    current = next((item for item in versions if int(item["version_no"]) == int(target_no)), None)
+    if version_no is not None and current is None:
+        raise AppError("NOT_FOUND", f"版本不存在：v{version_no}")
+    plan_item = _item(row)
+    if current is not None and version_no is not None:
+        plan_item["versionNo"] = current["version_no"]
+        plan_item["planHash"] = current["plan_hash"]
+        plan_item["versionCreatedAt"] = current["created_at"]
+        plan_item.update(_review_fields(current))
     payload = {
-        "plan": _item(row),
+        "plan": plan_item,
         "currentVersion": None,
         "latestReview": None,
     }
