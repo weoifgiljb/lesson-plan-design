@@ -10,12 +10,19 @@ import {
 } from '@/api/samples'
 import type { SampleDetail, SampleItem } from '@/api/models'
 import AppIcon from '@/components/AppIcon.vue'
+import PaginationBar from '@/components/PaginationBar.vue'
 import { useApiRequest } from '@/composables/useApiRequest'
 import { copyText } from '@/utils/clipboard'
 import { saveBlob } from '@/utils/download'
 import { sealSuccess } from '@/utils/seal-toast'
 
-const filters = reactive({ course: '', week: '', page: 1, pageSize: 20 })
+const filters = reactive({ course: '', week: '', page: 1, pageSize: 9 })
+
+function onPageSizeChange(size: number): void {
+  filters.pageSize = size
+  filters.page = 1
+  void load()
+}
 
 const query = computed<SampleQuery>(() => {
   const payload: SampleQuery = { page: filters.page, pageSize: filters.pageSize }
@@ -230,14 +237,15 @@ async function download(row: Pick<SampleItem, 'sampleId' | 'title'>): Promise<vo
       </div>
     </div>
 
-    <footer v-if="total > filters.pageSize" class="pager">
-      <el-pagination
-        v-model:current-page="filters.page"
+    <footer v-if="total > 0" class="pager">
+      <PaginationBar
+        :page="filters.page"
         :page-size="filters.pageSize"
+        :page-sizes="[6, 9, 12, 24]"
         :total="total"
-        layout="prev, pager, next"
-        background
-        @current-change="load()"
+        layout="total, sizes, prev, pager, next"
+        @update:page="(next: number) => { filters.page = next; void load() }"
+        @update:page-size="onPageSizeChange"
       />
     </footer>
 

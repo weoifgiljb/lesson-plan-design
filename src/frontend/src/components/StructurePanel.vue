@@ -6,6 +6,7 @@ import StructureCanvas from '@/components/StructureCanvas.vue'
 import StructureDiagram from '@/components/StructureDiagram.vue'
 import type { LessonStructure, StructureStep } from '@/components/structure/model'
 import { buildStructureModel, formatStepCaption } from '@/components/structure/model'
+import { GROUP_COLORS } from '@/components/structure/palette'
 import type { StructureFocus } from '@/components/structure/scene'
 import { canUseWebGL, prefersReducedMotion } from '@/components/structure/webgl'
 
@@ -72,6 +73,22 @@ watch(mode, () => {
 function onFocus(next: StructureFocus | null): void {
   focus.value = next
   if (next?.step) activeKey.value = next.step.key
+}
+
+function focusStep(step: StructureStep): void {
+  activeKey.value = step.key
+  focus.value = {
+    kind: 'step',
+    key: `step:${step.key}`,
+    title: step.title,
+    text: step.evidence || `${step.minutes} 分钟`,
+    step,
+  }
+}
+
+function stepPercent(minutes: number): string {
+  const total = Math.max(model.value.totalMinutes, 1)
+  return `${Math.max((minutes / total) * 100, 3).toFixed(2)}%`
 }
 
 function focusGoal(item: { key: string; label: string; text: string }): void {
@@ -249,23 +266,51 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
+    <div class="structure-timeline" :aria-label="`${flowLabel}时间分配`">
+      <button
+        v-for="step in structure.steps"
+        :key="step.key"
+        type="button"
+        class="timeline-seg"
+        :class="{ 'is-active': activeKey === step.key }"
+        :style="{ width: stepPercent(step.minutes), backgroundColor: GROUP_COLORS[step.group] }"
+        :title="`${step.order}. ${step.title} · ${step.minutes} 分钟`"
+        :aria-label="`${step.order}. ${step.title} ${step.minutes} 分钟`"
+        @pointerenter="focusStep(step)"
+        @focus="focusStep(step)"
+        @click="focusStep(step)"
+      >
+        <span class="timeline-seg__label">{{ step.minutes }}′</span>
+      </button>
+    </div>
+
+    <div class="structure-goals-row" aria-label="三维目标速览">
+      <button
+        v-for="item in goalItems"
+        :key="item.key"
+        type="button"
+        class="goal-pill"
+        :class="{ 'is-empty': !item.text, 'is-active': focus?.key === `goal:${item.key}` }"
+        :title="item.text || '未填写'"
+        @click="focusGoal(item)"
+      >
+        <i class="goal-pill__dot" aria-hidden="true" />
+        <span>{{ item.label }}</span>
+      </button>
+      <span class="goal-divider" aria-hidden="true" />
+      <span
+        class="evidence-pill"
+        :class="{ 'is-missing': !model.evidenceTotal }"
+      >
+        证据链 {{ model.evidenceTotal ? `${model.evidencePassed} / ${model.evidenceTotal}` : '未接入' }}
+      </span>
+      <span class="structure-total">{{ model.totalMinutes }} 分钟</span>
+    </div>
+
     <p class="structure-caption" aria-live="off">
       <span class="structure-caption__dot" aria-hidden="true" />
       <span class="structure-caption__text">{{ focusCaption || caption }}</span>
     </p>
-
-    <div class="structure-legend" aria-label="图例">
-      <span><i class="swatch swatch--goal" aria-hidden="true" />三维目标</span>
-      <span><i class="swatch swatch--flow" aria-hidden="true" />{{ flowLabel }}</span>
-      <span>
-        <i class="swatch swatch--evidence" aria-hidden="true" />
-        证据链 {{ model.evidenceTotal ? `${model.evidencePassed} / ${model.evidenceTotal}` : '未接入' }}
-      </span>
-      <span class="structure-legend__meta">{{ model.totalMinutes }} 分钟</span>
-      <span v-if="mode === 'simple' && !narrow" class="structure-legend__hint">
-        悬停 / 点按图表查看单项
-      </span>
-    </div>
 
     <details class="structure-list">
       <summary>结构清单（{{ structure.steps.length }} 步 / 证据 {{ model.evidenceTotal }} 项）</summary>
@@ -544,7 +589,133 @@ onBeforeUnmount(() => {
   padding-left: 132px;
 }
 
+.structure-timeline {
+  display: flex;
+  gap: 2px;
+  height: 24px;
+  margin-top: 14px;
+  padding: 2px;
+  border: 1px solid var(--lpp-border);
+  border-radius: var(--lpp-radius-control);
+  background: var(--lpp-surface-2);
+}
+
+.timeline-seg {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 100%;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 3px;
+  color: #fffcf5;
+  font-family: var(--lpp-font-numeric);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.86;
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.timeline-seg:hover,
+.timeline-seg.is-active {
+  opacity: 1;
+  box-shadow: 0 0 0 1.5px var(--lpp-surface), 0 0 0 3px var(--lpp-text);
+  z-index: 1;
+}
+
+.timeline-seg__label {
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+.structure-goals-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 10px;
+}
+
+.structure-total {
+  margin-left: auto;
+  color: var(--lpp-text-muted);
+  font-family: var(--lpp-font-numeric);
+  font-size: var(--lpp-font-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--lpp-border);
+  border-radius: 999px;
+  background: var(--lpp-surface);
+  color: var(--lpp-text);
+  font-size: var(--lpp-font-xs);
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.goal-pill:hover,
+.goal-pill.is-active {
+  border-color: var(--lpp-brass);
+  background: var(--lpp-warning-soft);
+}
+
+.goal-pill__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lpp-brass);
+}
+
+.goal-pill.is-empty {
+  border-style: dashed;
+  color: var(--lpp-text-muted);
+}
+
+.goal-pill.is-empty .goal-pill__dot {
+  background: transparent;
+  border: 1px solid var(--lpp-border-strong);
+}
+
+.goal-divider {
+  width: 1px;
+  height: 14px;
+  background: var(--lpp-border);
+}
+
+.evidence-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid color-mix(in srgb, var(--lpp-success) 24%, var(--lpp-surface));
+  border-radius: 999px;
+  background: var(--lpp-success-soft);
+  color: var(--lpp-success);
+  font-family: var(--lpp-font-numeric);
+  font-size: var(--lpp-font-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.evidence-pill.is-missing {
+  border-style: dashed;
+  border-color: var(--lpp-border-strong);
+  background: var(--lpp-surface-2);
+  color: var(--lpp-text-muted);
+}
+
 .structure-caption {
+  padding-top: 10px;
+  margin-bottom: 12px;
+  border-top: 1px solid var(--lpp-paper-line);
   display: flex;
   flex-wrap: wrap;
   align-items: center;

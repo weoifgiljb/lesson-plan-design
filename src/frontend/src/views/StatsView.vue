@@ -14,6 +14,7 @@ import type { Metric, StatRecord } from '@/api/models'
 import AppIcon from '@/components/AppIcon.vue'
 import ChartCard from '@/components/ChartCard.vue'
 import DataTable from '@/components/DataTable.vue'
+import PaginationBar from '@/components/PaginationBar.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import SectionHeader from '@/components/SectionHeader.vue'
 import StatePanel from '@/components/StatePanel.vue'
@@ -679,14 +680,14 @@ const columns: TableColumn[] = [
       <p v-if="!statusLoading && !statusError && !statusPlans.length" class="drawer-caption">
         没有该状态的记录。
       </p>
-      <el-pagination
+      <PaginationBar
         v-if="statusTotalCount > statusPageSize"
         class="drawer-pagination"
         layout="prev, pager, next"
-        :current-page="statusPage"
+        :page="statusPage"
         :page-size="statusPageSize"
         :total="statusTotalCount"
-        @current-change="setStatusPage"
+        @update:page="setStatusPage"
       />
     </el-drawer>
   </div>
