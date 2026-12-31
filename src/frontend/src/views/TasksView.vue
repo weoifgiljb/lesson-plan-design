@@ -21,6 +21,7 @@ import {
 import type { TaskCreatePayload } from '@/api/tasks'
 import AppIcon from '@/components/AppIcon.vue'
 import DataTable from '@/components/DataTable.vue'
+import FilterBar, { type FilterChip } from '@/components/FilterBar.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StatePanel from '@/components/StatePanel.vue'
 import StatusTag from '@/components/StatusTag.vue'
@@ -165,7 +166,24 @@ async function loadAll(): Promise<void> {
   await Promise.allSettled([load(), boardQuery.load()])
 }
 
+const activeChips = computed<FilterChip[]>(() => {
+  const chips: FilterChip[] = []
+  if (filters.week !== null) chips.push({ key: 'week', label: `第 ${filters.week} 周` })
+  if (viewMode.value === 'list' && filters.status) {
+    const label = statusOptions.find((item) => item.value === filters.status)?.label ?? filters.status
+    chips.push({ key: 'status', label })
+  }
+  return chips
+})
+
 async function applyFilters(): Promise<void> {
+  page.value = 1
+  await loadAll()
+}
+
+async function clearChip(key: string): Promise<void> {
+  if (key === 'week') filters.week = null
+  else if (key === 'status') filters.status = ''
   page.value = 1
   await loadAll()
 }
@@ -419,70 +437,71 @@ onMounted(() => {
     </PageHeader>
 
     <div class="view-bar">
-      <div class="view-switch" role="group" aria-label="任务视图">
-        <button
-          type="button"
-          class="view-switch__icon"
-          :class="{ 'is-active': viewMode === 'board' }"
-          :aria-pressed="viewMode === 'board'"
-          aria-label="看板"
-          title="看板"
-          @click="switchView('board')"
-        >
-          <AppIcon name="board" :size="15" />
-          <span class="sr-only">看板</span>
-        </button>
-        <button
-          type="button"
-          class="view-switch__icon"
-          :class="{ 'is-active': viewMode === 'list' }"
-          :aria-pressed="viewMode === 'list'"
-          aria-label="列表"
-          title="列表"
-          @click="switchView('list')"
-        >
-          <AppIcon name="list" :size="15" />
-          <span class="sr-only">列表</span>
-        </button>
-      </div>
-      <el-tooltip
-        :content="viewMode === 'board' ? '拖拽调象限 · 隐藏已完成/已废弃' : '含全部状态 · 可恢复已废弃'"
-        placement="top"
-        :show-after="120"
-      >
-        <button type="button" class="tip-icon" aria-label="视图说明">
-          <AppIcon name="info" :size="14" />
-        </button>
-      </el-tooltip>
-    </div>
-
-    <div v-if="viewMode === 'board'" class="board-filters">
-      <el-input
+      <FilterBar
         v-model="filters.course"
-        class="filters__course"
-        placeholder="课程"
-        clearable
-        aria-label="按课程筛选"
-        @keyup.enter="applyFilters"
-      />
-      <el-input-number
-        v-model="filters.week"
-        class="filters__week"
-        :min="1"
-        :max="30"
-        controls-position="right"
-        placeholder="周次"
-        aria-label="按周次筛选"
-      />
-      <el-button class="icon-btn" title="查询" aria-label="查询" @click="applyFilters">
-        <AppIcon name="search" :size="15" />
-        <span class="sr-only">查询</span>
-      </el-button>
-      <el-button class="icon-btn" text title="重置" aria-label="重置" @click="resetFilters">
-        <AppIcon name="rotate" :size="15" />
-        <span class="sr-only">重置</span>
-      </el-button>
-      <span class="board-total">{{ boardTasks.length }}</span>
+        placeholder="搜索课程…"
+        search-label="按课程筛选"
+        :chips="activeChips"
+        :popover-width="240"
+        @search="applyFilters"
+        @reset="resetFilters"
+        @clear-chip="clearChip"
+      >
+        <template #leading>
+          <div class="view-switch" role="group" aria-label="任务视图">
+            <button
+              type="button"
+              class="view-switch__icon"
+              :class="{ 'is-active': viewMode === 'board' }"
+              :aria-pressed="viewMode === 'board'"
+              aria-label="看板"
+              title="看板"
+              @click="switchView('board')"
+            >
+              <AppIcon name="board" :size="15" />
+              <span class="sr-only">看板</span>
+            </button>
+            <button
+              type="button"
+              class="view-switch__icon"
+              :class="{ 'is-active': viewMode === 'list' }"
+              :aria-pressed="viewMode === 'list'"
+              aria-label="列表"
+              title="列表"
+              @click="switchView('list')"
+            >
+              <AppIcon name="list" :size="15" />
+              <span class="sr-only">列表</span>
+            </button>
+          </div>
+          <el-tooltip
+            :content="viewMode === 'board' ? '拖拽调象限 · 隐藏已完成/已废弃' : '含全部状态 · 可恢复已废弃'"
+            placement="top"
+            :show-after="120"
+          >
+            <button type="button" class="tip-icon" aria-label="视图说明">
+              <AppIcon name="info" :size="14" />
+            </button>
+          </el-tooltip>
+        </template>
+
+        <template #fields>
+          <label class="filter-field">
+            <span>周次</span>
+            <el-input-number v-model="filters.week" :min="1" :max="30" :controls="false" placeholder="不限" />
+          </label>
+          <label v-if="viewMode === 'list'" class="filter-field">
+            <span>状态</span>
+            <el-select v-model="filters.status" placeholder="全部状态" clearable aria-label="按状态筛选">
+              <el-option v-for="option in statusOptions" :key="option.value" :label="option.label" :value="option.value" />
+            </el-select>
+          </label>
+        </template>
+
+        <template #trailing>
+          <span v-if="viewMode === 'board'" class="board-total">{{ boardTasks.length }}</span>
+        </template>
+      </FilterBar>
     </div>
 
     <template v-if="viewMode === 'board'">
@@ -533,39 +552,6 @@ onMounted(() => {
       @update:page-size="setPageSize"
       @retry="load"
     >
-      <template #toolbar>
-        <div class="filters">
-          <el-input
-            v-model="filters.course"
-            class="filters__course"
-            placeholder="课程"
-            clearable
-            aria-label="按课程筛选"
-            @keyup.enter="applyFilters"
-          />
-          <el-input-number
-            v-model="filters.week"
-            class="filters__week"
-            :min="1"
-            :max="30"
-            controls-position="right"
-            placeholder="周次"
-            aria-label="按周次筛选"
-          />
-          <el-select v-model="filters.status" class="filters__status" placeholder="全部状态" clearable aria-label="按状态筛选">
-            <el-option v-for="option in statusOptions" :key="option.value" :label="option.label" :value="option.value" />
-          </el-select>
-          <el-button class="icon-btn" title="查询" aria-label="查询" @click="applyFilters">
-            <AppIcon name="search" :size="15" />
-            <span class="sr-only">查询</span>
-          </el-button>
-          <el-button class="icon-btn" text title="重置" aria-label="重置" @click="resetFilters">
-            <AppIcon name="rotate" :size="15" />
-            <span class="sr-only">重置</span>
-          </el-button>
-        </div>
-      </template>
-
       <template #cell-title="{ row }">
         <span class="task-title">
           <strong>{{ row.title }}</strong>
@@ -720,11 +706,7 @@ onMounted(() => {
 }
 
 .view-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
+  padding: 8px 12px;
   border: 1px solid var(--lpp-border);
   border-radius: var(--lpp-radius-card);
   background: var(--lpp-surface);
@@ -733,15 +715,16 @@ onMounted(() => {
 
 .view-switch {
   display: inline-flex;
-  padding: 3px;
+  flex: 0 0 auto;
+  padding: 2px;
   border: 1px solid var(--lpp-border);
   border-radius: var(--lpp-radius-control);
   background: var(--lpp-surface-2);
 }
 
 .view-switch button {
-  height: 28px;
-  padding: 0 14px;
+  height: 26px;
+  padding: 0 12px;
   border: 0;
   border-radius: 4px;
   background: transparent;
@@ -763,49 +746,13 @@ onMounted(() => {
   box-shadow: 0 1px 2px rgba(30, 42, 36, 0.08);
 }
 
-.view-hint {
-  color: var(--lpp-text-muted);
-  font-family: var(--lpp-font-hand);
-  font-size: var(--lpp-font-xs);
-  letter-spacing: 0.01em;
-}
-
-.board-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  border: 1px solid var(--lpp-border);
-  border-radius: var(--lpp-radius-card);
-  background: var(--lpp-surface-2);
-}
-
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.filters__course {
-  width: 168px;
-}
-
-.filters__week {
-  width: 112px;
-}
-
-.filters__status {
-  width: 132px;
-}
-
 .board-total {
+  flex: 0 0 auto;
   margin-left: auto;
   padding: 2px 9px;
   border: 1px solid var(--lpp-border);
   border-radius: var(--lpp-radius-tag);
-  background: var(--lpp-surface);
+  background: var(--lpp-surface-2);
   color: var(--lpp-text-muted);
   font-family: var(--lpp-font-numeric);
   font-size: var(--lpp-font-xs);
@@ -859,22 +806,6 @@ onMounted(() => {
   font-variant-numeric: tabular-nums;
 }
 
-.btn-icon {
-  margin-right: 4px;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 .view-switch button.view-switch__icon {
   display: inline-grid;
   place-items: center;
@@ -882,54 +813,10 @@ onMounted(() => {
   padding: 0;
 }
 
-.icon-btn {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-}
-
 .row-actions {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-}
-
-.icon-action {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  margin: 0;
-  border-radius: var(--lpp-radius-control);
-}
-
-.icon-action:hover {
-  background: var(--lpp-primary-soft);
-}
-
-.tip-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--lpp-text-muted);
-  opacity: 0.72;
-  cursor: help;
-  transition: color 140ms ease, background-color 140ms ease, opacity 140ms ease;
-}
-
-.tip-icon:hover,
-.tip-icon:focus-visible {
-  background: var(--lpp-nav-hover);
-  color: var(--lpp-primary);
-  opacity: 1;
 }
 
 .footnote {
@@ -984,21 +871,4 @@ onMounted(() => {
   line-height: 1.5;
 }
 
-@media (max-width: 767px) {
-  .filters__course,
-  .filters__week,
-  .filters__status {
-    width: calc(50% - 4px);
-  }
-
-  .filters .el-button,
-  .board-filters .el-button {
-    flex: 1 1 auto;
-  }
-
-  .board-total {
-    width: 100%;
-    margin-left: 0;
-  }
-}
 </style>

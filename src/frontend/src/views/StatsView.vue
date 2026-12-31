@@ -842,28 +842,6 @@ const columns: TableColumn[] = [
   gap: 6px;
 }
 
-.tip-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--lpp-text-muted);
-  opacity: 0.72;
-  cursor: help;
-  transition: color 140ms ease, background-color 140ms ease, opacity 140ms ease;
-}
-
-.tip-icon:hover,
-.tip-icon:focus-visible {
-  background: var(--lpp-nav-hover);
-  color: var(--lpp-primary);
-  opacity: 1;
-}
-
 .chart-panel__head h3 {
   font-family: var(--lpp-font-display);
   font-size: var(--lpp-font-lg);

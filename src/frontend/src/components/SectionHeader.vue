@@ -17,7 +17,7 @@ withDefaults(
       <div class="section-head__title">
         <h2>{{ title }}</h2>
         <el-tooltip v-if="description" :content="description" placement="top" :show-after="120">
-          <button type="button" class="section-head__tip" :aria-label="description">
+          <button type="button" class="tip-icon" :aria-label="description">
             <AppIcon name="info" :size="14" />
           </button>
         </el-tooltip>
@@ -54,28 +54,6 @@ withDefaults(
 .section-head h2 {
   font-size: var(--lpp-font-md);
   font-weight: 600;
-}
-
-.section-head__tip {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--lpp-text-muted);
-  opacity: 0.72;
-  cursor: help;
-  transition: color 140ms ease, background-color 140ms ease, opacity 140ms ease;
-}
-
-.section-head__tip:hover,
-.section-head__tip:focus-visible {
-  background: var(--lpp-nav-hover);
-  color: var(--lpp-primary);
-  opacity: 1;
 }
 
 .section-head__side {

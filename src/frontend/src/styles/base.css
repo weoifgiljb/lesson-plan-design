@@ -425,6 +425,7 @@ samp {
   .data-table__hint,
   .stats-filters__form,
   .stats-filters__actions,
+  .filter-bar,
   .board-filters > .el-input,
   .board-filters > .el-input-number,
   .board-filters > .el-button,
@@ -461,4 +462,66 @@ samp {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* 共享轻量 UI 原子类：各页面直接复用，禁止重复声明 */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.btn-icon {
+  margin-right: 4px;
+}
+
+.tip-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--lpp-text-muted);
+  opacity: 0.72;
+  cursor: help;
+  transition: color 140ms ease, background-color 140ms ease, opacity 140ms ease;
+}
+
+.tip-icon:hover,
+.tip-icon:focus-visible {
+  background: var(--lpp-nav-hover);
+  color: var(--lpp-primary);
+  opacity: 1;
+}
+
+.icon-btn {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.icon-action {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin: 0;
+  border-radius: var(--lpp-radius-control);
+}
+
+.icon-action:hover {
+  background: var(--lpp-primary-soft);
 }
