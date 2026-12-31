@@ -8,6 +8,7 @@ import { listReviews, getReview, type ReviewQuery } from '@/api/reviews'
 import type { Finding, ReviewDetail, ReviewListItem } from '@/api/models'
 import { useApiRequest } from '@/composables/useApiRequest'
 import { useMeta } from '@/composables/useMeta'
+import AppIcon from '@/components/AppIcon.vue'
 import PaginationBar from '@/components/PaginationBar.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import StatePanel from '@/components/StatePanel.vue'
@@ -146,9 +147,13 @@ async function openReview(row: ReviewListItem): Promise<void> {
 <template>
   <section class="reviews">
     <header class="reviews-head">
-      <div>
+      <div class="head__title">
         <h1>审查中心</h1>
-        <p class="lead">按状态与级别筛选，点行查看证据链。</p>
+        <el-tooltip content="按状态与级别筛选，点行查看证据链。" placement="top" :show-after="120">
+          <button type="button" class="tip-icon" aria-label="审查中心说明">
+            <AppIcon name="info" :size="14" />
+          </button>
+        </el-tooltip>
       </div>
       <div class="filters">
         <el-select v-model="filters.status" class="filter" aria-label="按审查状态筛选">

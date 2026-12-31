@@ -522,6 +522,12 @@ samp {
   border-radius: var(--lpp-radius-control);
 }
 
+.head__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .icon-action:hover {
   background: var(--lpp-primary-soft);
 }
