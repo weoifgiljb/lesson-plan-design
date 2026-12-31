@@ -9,6 +9,7 @@ import { exportAuditCsv, listAudit, type AuditQuery } from '@/api/audit'
 import { listDeletionRequests, resolveDeletionRequest, type DeletionRequest } from '@/api/deletions'
 import { getOpsMetrics } from '@/api/metrics'
 import type { AuditItem, Role, UserItem } from '@/api/models'
+import PaginationBar from '@/components/PaginationBar.vue'
 import { useApiRequest } from '@/composables/useApiRequest'
 import { useMeta } from '@/composables/useMeta'
 import { saveBlob } from '@/utils/download'
@@ -192,13 +193,12 @@ const roleLabel = computed(
         </div>
 
         <footer v-if="userTotal > userFilters.pageSize!" class="pager">
-          <el-pagination
-            v-model:current-page="userFilters.page"
-            :page-size="userFilters.pageSize"
+          <PaginationBar
+            :page="userFilters.page ?? 1"
+            :page-size="userFilters.pageSize ?? 20"
             :total="userTotal"
             layout="prev, pager, next"
-            background
-            @current-change="users.load()"
+            @update:page="(next: number) => { userFilters.page = next; void users.load() }"
           />
         </footer>
       </el-tab-pane>
@@ -228,13 +228,12 @@ const roleLabel = computed(
         </div>
 
         <footer v-if="auditTotal > auditFilters.pageSize!" class="pager">
-          <el-pagination
-            v-model:current-page="auditFilters.page"
-            :page-size="auditFilters.pageSize"
+          <PaginationBar
+            :page="auditFilters.page ?? 1"
+            :page-size="auditFilters.pageSize ?? 20"
             :total="auditTotal"
             layout="prev, pager, next"
-            background
-            @current-change="audit.load()"
+            @update:page="(next: number) => { auditFilters.page = next; void audit.load() }"
           />
         </footer>
       </el-tab-pane>

@@ -8,6 +8,7 @@ import { listReviews, getReview, type ReviewQuery } from '@/api/reviews'
 import type { Finding, ReviewDetail, ReviewListItem } from '@/api/models'
 import { useApiRequest } from '@/composables/useApiRequest'
 import { useMeta } from '@/composables/useMeta'
+import PaginationBar from '@/components/PaginationBar.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import StatePanel from '@/components/StatePanel.vue'
 import { copyText } from '@/utils/clipboard'
@@ -347,13 +348,12 @@ async function openReview(row: ReviewListItem): Promise<void> {
     </el-drawer>
 
     <footer v-if="total > filters.pageSize" class="pager">
-      <el-pagination
-        v-model:current-page="filters.page"
+      <PaginationBar
+        :page="filters.page"
         :page-size="filters.pageSize"
         :total="total"
-        :page-count="pageCount"
         layout="prev, pager, next"
-        background
+        @update:page="(next: number) => { filters.page = next }"
       />
     </footer>
   </section>
