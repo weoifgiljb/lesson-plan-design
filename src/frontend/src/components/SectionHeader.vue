@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
+
 withDefaults(
   defineProps<{
     title: string
@@ -12,8 +14,14 @@ withDefaults(
 <template>
   <header class="section-head">
     <div class="section-head__text">
-      <h2>{{ title }}</h2>
-      <p v-if="description">{{ description }}</p>
+      <div class="section-head__title">
+        <h2>{{ title }}</h2>
+        <el-tooltip v-if="description" :content="description" placement="top" :show-after="120">
+          <button type="button" class="section-head__tip" :aria-label="description">
+            <AppIcon name="info" :size="14" />
+          </button>
+        </el-tooltip>
+      </div>
     </div>
     <div class="section-head__side">
       <span v-if="meta" class="section-head__meta">{{ meta }}</span>
@@ -37,17 +45,37 @@ withDefaults(
   min-width: 0;
 }
 
+.section-head__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .section-head h2 {
   font-size: var(--lpp-font-md);
   font-weight: 600;
 }
 
-.section-head p {
-  max-width: 66ch;
-  margin-top: 3px;
+.section-head__tip {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   color: var(--lpp-text-muted);
-  font-size: var(--lpp-font-xs);
-  line-height: 1.55;
+  opacity: 0.72;
+  cursor: help;
+  transition: color 140ms ease, background-color 140ms ease, opacity 140ms ease;
+}
+
+.section-head__tip:hover,
+.section-head__tip:focus-visible {
+  background: var(--lpp-nav-hover);
+  color: var(--lpp-primary);
+  opacity: 1;
 }
 
 .section-head__side {
