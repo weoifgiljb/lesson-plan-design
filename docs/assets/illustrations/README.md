@@ -4,11 +4,11 @@
 
 | ID | 文件 | 用途 | 比例 | 当前状态 | 降级 |
 |---|---|---|---|---|---|
-| A1 | `login-desk.webp` | 登录案头装裱画 | 4:5 | 槽位预留 | 登录页内联 SVG 教案本/朱笔/印章 |
-| A2 | `empty-plans.webp` | 教案库/概览空态 | 4:3 | 槽位预留 | `StatePanel` 纸色插画 |
+| A1 | `login-desk.jpg` | 登录案头装裱画 | 3:4 | 已接入（`src/frontend/public/illustrations/login-desk.jpg`） | 登录页内联 SVG 教案本/朱笔/印章（`@error` 自动回退） |
+| A2 | `empty-plans.jpg` | 教案库/概览空态 | 4:3 | 已接入（`src/frontend/public/illustrations/empty-plans.jpg`，懒加载） | `StatePanel` 纸色插画（`@error` 自动回退） |
 | A3 | `empty-tasks.jpg` | 任务空态 | 4:3 | 已接入（`src/frontend/public/illustrations/empty-tasks.jpg`，懒加载） | `StatePanel` 纸色插画（`@error` 自动回退） |
-| A4 | `empty-reviews.webp` | 审查空态 | 4:3 | 槽位预留 | `StatePanel` 纸色插画 |
-| A5 | `empty-exports.webp` | 导出空态 | 4:3 | 槽位预留 | 文件袋空态纸卡 |
+| A4 | `empty-reviews.jpg` | 审查空态 | 4:3 | 已接入（`src/frontend/public/illustrations/empty-reviews.jpg`，懒加载） | `StatePanel` 纸色插画（`@error` 自动回退） |
+| A5 | `empty-exports.jpg` | 导出空态 | 4:3 | 已接入（`src/frontend/public/illustrations/empty-exports.jpg`，懒加载） | `StatePanel` 纸色插画（`@error` 自动回退） |
 | A6 | `error.webp` | 错误态 | 4:3 | 槽位预留 | `StatePanel` 裂纹/红章 |
 | A7 | `forbidden.webp` | 无权限 | 4:3 | 槽位预留 | `StatePanel` 锁/钥匙 |
 | A8 | `sample-cover-c.webp` | C 语言样例封面 | 3:2 | 槽位预留 | 课程首字 + 纸色块 |

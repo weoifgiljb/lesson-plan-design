@@ -914,20 +914,23 @@ onMounted(async () => {
   gap: 14px;
   padding: 10px 14px;
   margin-bottom: 14px;
-  border-radius: 8px;
-  background: #f8fafc;
-  font-size: 13px;
+  border: 1px solid var(--lpp-border);
+  border-radius: var(--lpp-radius-card);
+  background: var(--lpp-surface-2);
+  font-size: var(--lpp-font-sm);
 }
 
 .delta-pill {
   padding: 2px 10px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--lpp-font-xs);
+  font-family: var(--lpp-font-numeric);
+  font-variant-numeric: tabular-nums;
 }
 
-.is-ok { background: rgba(16, 185, 129, 0.14); color: #047857; }
-.is-under { background: rgba(245, 158, 11, 0.16); color: #b45309; }
-.is-over { background: rgba(239, 68, 68, 0.14); color: #b91c1c; }
+.is-ok { background: var(--lpp-success-soft); color: var(--lpp-success); border: 1px solid color-mix(in srgb, var(--lpp-success) 24%, var(--lpp-surface)); }
+.is-under { background: var(--lpp-warning-soft); color: var(--lpp-warning); border: 1px solid color-mix(in srgb, var(--lpp-warning) 26%, var(--lpp-surface)); }
+.is-over { background: var(--lpp-danger-soft); color: var(--lpp-danger); border: 1px solid color-mix(in srgb, var(--lpp-danger) 24%, var(--lpp-surface)); }
 
 .steps-list {
   display: flex;
@@ -941,8 +944,9 @@ onMounted(async () => {
   gap: 8px;
   padding: 12px 14px;
   border: 1px solid var(--lpp-border);
-  border-radius: 8px;
-  background: #fcfcfd;
+  border-radius: var(--lpp-radius-card);
+  background: var(--lpp-surface);
+  box-shadow: 0 1px 2px rgba(30, 42, 36, 0.04);
 }
 
 .step-card-head {
@@ -954,16 +958,16 @@ onMounted(async () => {
 
 .step-card-head h4 {
   margin: 0;
-  font-size: 14px;
-  color: var(--lpp-ink);
+  font-size: var(--lpp-font-base);
+  color: var(--lpp-text);
 }
 
 .step-min-input {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
-  color: var(--lpp-muted);
+  font-size: var(--lpp-font-xs);
+  color: var(--lpp-text-muted);
 }
 
 .step-sub-grid {
@@ -985,6 +989,7 @@ onMounted(async () => {
   border: 1px solid var(--lpp-border);
   border-radius: var(--lpp-radius-card);
   background: var(--lpp-surface);
+  box-shadow: var(--lpp-shadow-paper);
 }
 
 .side-head {
@@ -1020,18 +1025,18 @@ onMounted(async () => {
 
 .dim-reason {
   margin: 4px 0 0;
-  font-size: 11.5px;
+  font-size: var(--lpp-font-xs);
   line-height: 1.45;
-  color: #b45309;
+  color: var(--lpp-warning);
 }
 
 .nearest-sample {
   margin: 6px 0 0;
   padding-top: 8px;
   border-top: 1px dashed var(--lpp-border);
-  font-size: 11.5px;
+  font-size: var(--lpp-font-xs);
   line-height: 1.5;
-  color: var(--lpp-muted);
+  color: var(--lpp-text-muted);
 }
 
 .side-title-group {
@@ -1041,16 +1046,16 @@ onMounted(async () => {
 }
 
 .rule-badge {
-  font-size: 11px;
-  color: var(--lpp-muted);
+  font-size: var(--lpp-font-xs);
+  color: var(--lpp-text-muted);
 }
 
 .ai-progress-box {
   margin-top: 8px;
   padding: 12px 14px;
   border: 1px solid var(--lpp-border);
-  border-radius: 8px;
-  background: #f8fafc;
+  border-radius: var(--lpp-radius-card);
+  background: var(--lpp-surface-2);
 }
 
 .ai-progress-head {
@@ -1058,15 +1063,16 @@ onMounted(async () => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 8px;
-  font-size: 13px;
+  font-size: var(--lpp-font-sm);
   font-weight: 600;
-  color: var(--lpp-ink);
+  color: var(--lpp-text);
 }
 
 .ai-elapsed {
+  font-family: var(--lpp-font-numeric);
   font-variant-numeric: tabular-nums;
-  font-size: 12px;
-  color: var(--lpp-accent);
+  font-size: var(--lpp-font-xs);
+  color: var(--lpp-accent-ink);
 }
 
 .ai-stage-list {
@@ -1076,37 +1082,37 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 12px;
-  color: var(--lpp-muted);
+  font-size: var(--lpp-font-xs);
+  color: var(--lpp-text-muted);
 }
 
 .ai-stage-list .is-done {
-  color: #047857;
+  color: var(--lpp-success);
 }
 
 .ai-stage-list .is-active {
-  color: var(--lpp-ink);
+  color: var(--lpp-text);
   font-weight: 600;
 }
 
 .issue-list {
   margin: 0;
   padding-left: 16px;
-  font-size: 12.5px;
+  font-size: var(--lpp-font-xs);
   line-height: 1.55;
-  color: #b45309;
+  color: var(--lpp-warning);
 }
 
 .ok-text {
   margin: 0;
-  font-size: 13px;
-  color: #047857;
+  font-size: var(--lpp-font-sm);
+  color: var(--lpp-success);
 }
 
 .dialog-hint {
   margin: 0 0 12px;
-  font-size: 13px;
-  color: var(--lpp-muted);
+  font-size: var(--lpp-font-sm);
+  color: var(--lpp-text-muted);
   line-height: 1.55;
 }
 
